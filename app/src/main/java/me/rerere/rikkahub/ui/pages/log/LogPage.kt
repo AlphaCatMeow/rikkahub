@@ -52,6 +52,7 @@ import me.rerere.rikkahub.ui.components.ui.JsonTree
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.ui.theme.JetbrainsMono
 import me.rerere.rikkahub.utils.JsonInstantPretty
+import me.rerere.ui.components.RikkaConfirmDialog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -61,20 +62,18 @@ fun LogPage() {
     var logs by remember { mutableStateOf(Logging.getRecentLogs()) }
     var requestLoggingEnabled by remember { mutableStateOf(Logging.isRequestLoggingEnabled()) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    var showClearDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text("Logs") },
+                title = { Text(stringResource(R.string.log_page_title)) },
                 navigationIcon = { BackButton() },
                 actions = {
                     IconButton(
-                        onClick = {
-                            Logging.clear()
-                            logs = Logging.getRecentLogs()
-                        }
+                        onClick = { showClearDialog = true }
                     ) {
-                        Icon(HugeIcons.Delete01, null)
+                        Icon(HugeIcons.Delete01, stringResource(R.string.log_page_clear_title))
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -95,6 +94,21 @@ fun LogPage() {
                 .fillMaxSize()
                 .padding(contentPadding)
         )
+    }
+
+    RikkaConfirmDialog(
+        show = showClearDialog,
+        title = stringResource(R.string.log_page_clear_title),
+        confirmText = stringResource(R.string.log_page_clear_confirm),
+        dismissText = stringResource(R.string.cancel),
+        onConfirm = {
+            showClearDialog = false
+            Logging.clear()
+            logs = Logging.getRecentLogs()
+        },
+        onDismiss = { showClearDialog = false },
+    ) {
+        Text(stringResource(R.string.log_page_clear_message))
     }
 }
 
@@ -225,7 +239,7 @@ private fun RequestLogCard(log: LogEntry.RequestLog, onClick: () -> Unit) {
             ) {
                 log.responseCode?.let { code ->
                     Text(
-                        text = "Status: $code",
+                        text = stringResource(R.string.log_page_status, code),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (code in 200..299) {
                             MaterialTheme.colorScheme.primary
@@ -245,7 +259,7 @@ private fun RequestLogCard(log: LogEntry.RequestLog, onClick: () -> Unit) {
 
             log.error?.let { error ->
                 Text(
-                    text = "Error: $error",
+                    text = stringResource(R.string.log_page_error, error),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -269,7 +283,7 @@ private fun RequestLogDetail(log: LogEntry.RequestLog) {
         ) {
             item {
                 Text(
-                    text = "Request Details",
+                    text = stringResource(R.string.log_page_request_details),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -309,7 +323,7 @@ private fun RequestLogDetail(log: LogEntry.RequestLog) {
                 item {
                     HorizontalDivider()
                     Text(
-                        text = "Request Headers",
+                        text = stringResource(R.string.log_page_request_headers),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = 8.dp)
@@ -330,7 +344,7 @@ private fun RequestLogDetail(log: LogEntry.RequestLog) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Request Body",
+                            text = stringResource(R.string.log_page_request_body),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(top = 8.dp)
@@ -382,7 +396,7 @@ private fun RequestLogDetail(log: LogEntry.RequestLog) {
                 item {
                     HorizontalDivider()
                     Text(
-                        text = "Response Headers",
+                        text = stringResource(R.string.log_page_response_headers),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = 8.dp)

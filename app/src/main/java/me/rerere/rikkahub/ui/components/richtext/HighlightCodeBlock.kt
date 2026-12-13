@@ -274,7 +274,7 @@ private fun CodeBlockWithLineNumbersWrapped(
                         fontSize = textStyle.fontSize,
                         lineHeight = textStyle.lineHeight,
                         fontFamily = JetbrainsMono,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = LineNumberAlpha),
                         softWrap = false,
                         modifier = Modifier.padding(end = 8.dp)
                     )
@@ -323,7 +323,7 @@ private fun CodeBlockDefault(
                         fontSize = textStyle.fontSize,
                         lineHeight = textStyle.lineHeight,
                         fontFamily = JetbrainsMono,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = LineNumberAlpha),
                         softWrap = false,
                     )
                 }
@@ -532,3 +532,6 @@ class HighlightCodeVisualTransformation(
         )
     }
 }
+
+// 行号颜色的不透明度；原来 0.4 在浅色代码块上对比度只有约 2:1
+private const val LineNumberAlpha = 0.75f

@@ -5,7 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.rerere.rikkahub.R
@@ -26,6 +30,14 @@ class WorkspaceSshEditorVM(
     val state = _state.asStateFlow()
 
     val isNew: Boolean = id == null
+
+    // 打开页面时（或读完已有配置后）的表单，返回时拿来判断有没有没保存的修改
+    private val baseline = MutableStateFlow(if (id == null) WorkspaceSshEditorState() else null)
+
+    /** 表单和打开时不同且还没保存；测试连接时信任的主机密钥、自动填上的远程目录也算修改 */
+    val hasUnsavedChanges: StateFlow<Boolean> = combine(_state, baseline) { state, base ->
+        base != null && !state.saved && state.formSnapshot() != base.formSnapshot()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     init {
         if (id != null) {
@@ -65,6 +77,7 @@ class WorkspaceSshEditorVM(
                         )
                     }
                 }
+                baseline.value = _state.value
             }
         }
     }
@@ -248,6 +261,18 @@ class WorkspaceSshEditorVM(
     private fun SshWorkspaceDraft.withoutHostKeys() =
         copy(hostKey = null, jumpHost = jumpHost?.copy(hostKey = null))
 }
+
+/** 去掉加载、测试、保存过程中的临时状态，只留表单本身 */
+private fun WorkspaceSshEditorState.formSnapshot() = copy(
+    loading = false,
+    testing = false,
+    saving = false,
+    probeResult = null,
+    pendingHostKey = null,
+    error = null,
+    saveAnywayDraft = null,
+    saved = false,
+)
 
 data class WorkspaceSshEditorState(
     val loading: Boolean = false,

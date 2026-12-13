@@ -77,6 +77,8 @@ import me.rerere.bettertext.text.InlineMetrics
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 import kotlin.time.Clock
+import androidx.compose.ui.res.stringResource
+import me.rerere.rikkahub.R
 
 @Preview(showBackground = true)
 @Composable
@@ -255,8 +257,9 @@ private fun citationWidget(link: MarkdownInline.Link, onClick: (String) -> Unit)
             Text(
                 text = domain,
                 style = TextStyle(
-                    fontSize = 10.sp,
-                    lineHeight = 10.sp,
+                    // 不低于 11sp，大字号下也能看清引用来源
+                    fontSize = 11.sp,
+                    lineHeight = 12.sp,
                     fontFamily = JetbrainsMono,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                     fontWeight = FontWeight.Medium,
@@ -374,7 +377,7 @@ private fun TableCard(table: MarkdownBlock.Table) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "表格",
+                text = stringResource(R.string.markdown_table),
                 fontSize = 12.sp,
                 lineHeight = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -390,7 +393,7 @@ private fun TableCard(table: MarkdownBlock.Table) {
 
                 Icon(
                     imageVector = HugeIcons.Copy01,
-                    contentDescription = "Copy",
+                    contentDescription = stringResource(R.string.copy),
                     tint = iconTint,
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
@@ -405,7 +408,7 @@ private fun TableCard(table: MarkdownBlock.Table) {
 
                 Icon(
                     imageVector = HugeIcons.Download04,
-                    contentDescription = "Download",
+                    contentDescription = stringResource(R.string.common_download),
                     tint = iconTint,
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))

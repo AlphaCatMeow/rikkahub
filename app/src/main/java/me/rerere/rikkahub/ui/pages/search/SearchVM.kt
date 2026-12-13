@@ -4,10 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -23,6 +27,10 @@ import me.rerere.rikkahub.ui.hooks.writeStringPreference
 import kotlin.uuid.Uuid
 
 private const val SORT_ORDER_PREF_KEY = "search_page_sort_order"
+private const val TAG = "SearchVM"
+
+/** 搜索或重建索引失败，页面用 toast 提示 */
+data class SearchErrorEvent(val rebuild: Boolean, val message: String)
 
 enum class MessageSearchScope {
     CURRENT_ASSISTANT,
@@ -65,6 +73,9 @@ class SearchVM(
         private set
     var rebuildProgress by mutableStateOf(0 to 0)
         private set
+
+    private val _errors = MutableSharedFlow<SearchErrorEvent>(extraBufferCapacity = 1)
+    val errors = _errors.asSharedFlow()
 
     init {
         viewModelScope.launch {
@@ -129,6 +140,11 @@ class SearchVM(
                 conversationRepo.rebuildAllIndexes { current, total ->
                     rebuildProgress = current to total
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "rebuildIndex failed", e)
+                _errors.tryEmit(SearchErrorEvent(rebuild = true, message = e.message.orEmpty()))
             } finally {
                 isRebuilding = false
             }
@@ -146,6 +162,12 @@ class SearchVM(
         try {
             if (request.debounce) delay(300L)
             results = conversationRepo.searchMessages(request.query, request.sort, request.assistantId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // 不接住的话异常会结束收集搜索请求的协程并让应用崩溃
+            Log.e(TAG, "search failed", e)
+            _errors.tryEmit(SearchErrorEvent(rebuild = false, message = e.message.orEmpty()))
         } finally {
             isLoading = false
         }

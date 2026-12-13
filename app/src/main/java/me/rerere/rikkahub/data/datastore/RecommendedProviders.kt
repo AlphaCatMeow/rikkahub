@@ -3,6 +3,7 @@ package me.rerere.rikkahub.data.datastore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -10,6 +11,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import me.rerere.ai.provider.ProviderSetting
+import me.rerere.rikkahub.R
 import kotlin.uuid.Uuid
 
 /**
@@ -27,12 +29,12 @@ val RECOMMENDED_PROVIDERS: List<ProviderSetting> = listOf(
         enabled = true,
         description = {
             FullDescription(
-                text = "主要为 RP 玩家服务的站点",
-                DescriptionLink(prefix = "官网：", text = "https://sta1n.ai", url = "https://sta1n.ai"),
+                text = stringResource(R.string.provider_sta1n_description),
+                DescriptionLink(prefix = stringResource(R.string.provider_desc_website_prefix), text = "https://sta1n.ai", url = "https://sta1n.ai"),
             )
         },
         shortDescription = {
-            ShortDescription("主要为 RP 玩家服务的站点")
+            ShortDescription(stringResource(R.string.provider_sta1n_description))
         },
     ),
     ProviderSetting.OpenAI(
@@ -43,21 +45,21 @@ val RECOMMENDED_PROVIDERS: List<ProviderSetting> = listOf(
         enabled = true,
         description = {
             FullDescription(
-                text = "钠API（naapi.cc）是 OpenAI 兼容的 LLM 网关，以优惠价格提供 OpenAI、Anthropic、Google 等 300+ 模型访问",
+                text = stringResource(R.string.provider_naapi_description),
                 DescriptionLink(
-                    prefix = "官网：",
+                    prefix = stringResource(R.string.provider_desc_website_prefix),
                     text = "https://naapi.cc",
                     url = "https://naapi.cc/register?aff=rikkahub"
                 ),
                 DescriptionLink(
-                    prefix = "充值：",
+                    prefix = stringResource(R.string.provider_desc_topup_prefix),
                     text = "https://naapi.cc/console/topup",
                     url = "https://naapi.cc/console/topup"
                 ),
             )
         },
         shortDescription = {
-            ShortDescription("OpenAI 兼容网关，优惠价提供 300+ 模型")
+            ShortDescription(stringResource(R.string.provider_naapi_short_description))
         },
     ),
     ProviderSetting.OpenAI(
@@ -68,12 +70,12 @@ val RECOMMENDED_PROVIDERS: List<ProviderSetting> = listOf(
         enabled = true,
         description = {
             FullDescription(
-                text = "APIMart 是专注 AI 图片/视频生成的低价 API 平台，GPT-Image-2 低至 $0.006/张，1 美元可出图 160+ 张。图片、视频一套异步 API 通吃，提交任务拿 ID、回调取结果，跑批万张不超时、换模型不改代码。按量付费、无月费。",
-                DescriptionLink(text = "通过此注册链接注册即可开用", url = "https://go.apimart.ai/gh-rikkahub"),
+                text = stringResource(R.string.provider_apimart_description),
+                DescriptionLink(text = stringResource(R.string.provider_apimart_signup_link), url = "https://go.apimart.ai/gh-rikkahub"),
             )
         },
         shortDescription = {
-            ShortDescription("AI 图片/视频生成，GPT-Image-2 低至 $0.006/张")
+            ShortDescription(stringResource(R.string.provider_apimart_short_description))
         },
     ),
     ProviderSetting.OpenAI(
@@ -84,12 +86,12 @@ val RECOMMENDED_PROVIDERS: List<ProviderSetting> = listOf(
         enabled = true,
         description = {
             FullDescription(
-                text = "可靠高效的 API 中继服务，提供 Claude、Codex、Gemini 等中继服务。注重隐私·无数据倒卖·无模型掺水，充值额度 1:1，按量付费。多线路冗余、跨区域容灾、自动故障切换，长链路 SSE 不中断。",
-                DescriptionLink(prefix = "官网：", text = "https://sui-xiang.com", url = "https://sui-xiang.com"),
+                text = stringResource(R.string.provider_suixiang_description),
+                DescriptionLink(prefix = stringResource(R.string.provider_desc_website_prefix), text = "https://sui-xiang.com", url = "https://sui-xiang.com"),
             )
         },
         shortDescription = {
-            ShortDescription("Claude、Codex、Gemini 中继，充值 1:1，按量付费")
+            ShortDescription(stringResource(R.string.provider_suixiang_recommended_short_description))
         },
     ),
     ProviderSetting.OpenAI(
@@ -100,16 +102,16 @@ val RECOMMENDED_PROVIDERS: List<ProviderSetting> = listOf(
         enabled = true,
         description = {
             FullDescription(
-                text = "MaruCode 是一家偶尔做做慈善的小破站 API，自营号池，主要提供 Codex、Claude Code、GPT Image 等主流模型，支持 Websocket 协议，明码标价(Codex 0.25x, CC 1.5x)，透明汇率(1:1)。",
+                text = stringResource(R.string.provider_marucode_description),
                 DescriptionLink(
-                    text = "新用户注册送 2 刀",
+                    text = stringResource(R.string.provider_marucode_signup_link),
                     url = "https://api.muteki.site/register?aff=Rikkahub&promo=Rikkahub"
                 ),
-                DescriptionLink(text = "生图工作台🖼️", url = "https://images-2.muteki.site"),
+                DescriptionLink(text = stringResource(R.string.provider_marucode_image_studio_link), url = "https://images-2.muteki.site"),
             )
         },
         shortDescription = {
-            ShortDescription("自营号池，Codex 0.25x、CC 1.5x，汇率 1:1")
+            ShortDescription(stringResource(R.string.provider_marucode_short_description))
         },
         useResponseApi = true,
     ),

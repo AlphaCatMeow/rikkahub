@@ -29,6 +29,7 @@ import me.rerere.rikkahub.ui.hooks.rememberAmoledDarkMode
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.utils.plus
 import org.koin.androidx.compose.koinViewModel
+import me.rerere.rikkahub.utils.readableContentWidth
 
 @Composable
 fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
@@ -54,7 +55,10 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
         containerColor = CustomColors.topBarColors.containerColor
     ) { contentPadding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                // 宽屏上内容居中、限制宽度，顶栏和背景仍然铺满
+                .readableContentWidth(),
             contentPadding = contentPadding + PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {

@@ -48,8 +48,10 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -95,7 +97,7 @@ fun AssistantPage(vm: AssistantVM = koinViewModel()) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     // 搜索关键词状态
-    var searchQuery by remember { mutableStateOf("") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     // 标签过滤状态
     var selectedTagIds by remember { mutableStateOf(emptySet<Uuid>()) }
     // 待删除的助手
@@ -172,7 +174,7 @@ fun AssistantPage(vm: AssistantVM = koinViewModel()) {
                 trailingIcon = {
                     if (searchQuery.isNotBlank()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(HugeIcons.Cancel01, contentDescription = null)
+                            Icon(HugeIcons.Cancel01, contentDescription = stringResource(R.string.common_clear))
                         }
                     }
                 },
@@ -255,7 +257,15 @@ fun AssistantPage(vm: AssistantVM = koinViewModel()) {
         },
         onDismiss = { deleteTarget = null },
     ) {
-        Text(stringResource(R.string.assistant_page_delete_dialog_text))
+        val target = deleteTarget
+        val conversationCount by produceState<Int?>(initialValue = null, target) {
+            value = target?.let { vm.conversationCountOf(it) }
+        }
+        Text(
+            conversationCount?.let {
+                stringResource(R.string.assistant_page_delete_dialog_text_with_count, it)
+            } ?: stringResource(R.string.assistant_page_delete_dialog_text)
+        )
     }
 
     RikkaConfirmDialog(

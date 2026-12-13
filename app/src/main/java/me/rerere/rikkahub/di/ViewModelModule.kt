@@ -39,6 +39,7 @@ val viewModelModule = module {
             filesManager = get(),
             favoriteRepository = get(),
             backgroundShellManager = get(),
+            draftStore = get(),
         )
     }
     viewModelOf(::ChatDrawerVM)
@@ -93,6 +94,7 @@ val viewModelModule = module {
     viewModel<WorkspaceDetailVM> {
         WorkspaceDetailVM(
             id = it.get(),
+            context = get(),
             repository = get(),
             terminalSessionManager = get(),
             backgroundShellManager = get(),

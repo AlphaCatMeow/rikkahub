@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -56,6 +56,9 @@ import me.rerere.rikkahub.data.db.fts.MessageSearchResult
 import me.rerere.rikkahub.data.db.fts.MessageSearchSort
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.context.LocalNavController
+import me.rerere.rikkahub.ui.context.LocalToaster
+import me.rerere.ui.toast.ToastType
+import androidx.compose.ui.platform.LocalContext
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.utils.navigateToChatPage
 import me.rerere.rikkahub.utils.plus
@@ -72,8 +75,18 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
     var showRebuildDialog by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
+    val toaster = LocalToaster.current
+    val context = LocalContext.current
+
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
+    }
+
+    LaunchedEffect(vm) {
+        vm.errors.collect { event ->
+            val res = if (event.rebuild) R.string.search_page_rebuild_failed else R.string.search_page_search_failed
+            toaster.show(context.getString(res, event.message), type = ToastType.Error)
+        }
     }
 
     if (showRebuildDialog) {
@@ -224,12 +237,23 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                     }
 
                     else -> {
+                        // 分叉出来的会话沿用原消息的 id，所以 key 要带上会话 id；
+                        // 旧版本留下的重复索引行在会话重新保存前可能还在，重复的再加序号保证唯一
+                        val results = vm.results
+                        val resultKeys = remember(results) {
+                            val seen = HashMap<String, Int>()
+                            results.map { result ->
+                                val base = "${result.conversationId}:${result.messageId}"
+                                val count = seen.merge(base, 1, Int::plus) ?: 1
+                                if (count == 1) base else "$base#$count"
+                            }
+                        }
                         LazyColumn(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxSize(),
                         ) {
-                            items(vm.results) { result ->
+                            itemsIndexed(results, key = { index, _ -> resultKeys[index] }) { _, result ->
                                 SearchResultItem(
                                     result = result,
                                     onClick = {

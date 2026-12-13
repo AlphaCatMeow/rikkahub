@@ -233,7 +233,7 @@ fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
                             containerColor = CustomColors.listItemColors.containerColor
                         ),
                     ) {
-                        Icon(HugeIcons.ArrowLeft01, stringResource(R.string.back))
+                        Icon(HugeIcons.ArrowLeft01, contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = CustomColors.topBarColors,
@@ -256,7 +256,7 @@ fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
                                 shareSheetState.show(provider)
                             }
                         ) {
-                            Icon(HugeIcons.Share01, null)
+                            Icon(HugeIcons.Share01, stringResource(R.string.share))
                         }
                     }
                 }
@@ -826,7 +826,7 @@ private fun AddModelButton(
                             }
                         }
                     ) {
-                        Icon(HugeIcons.ArrowDown01, null)
+                        Icon(HugeIcons.ArrowDown01, stringResource(R.string.common_close))
                     }
                 }
             ) {
@@ -919,7 +919,7 @@ private fun ModelPicker(
             onDismissRequest = { showModal = false },
             sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
         ) {
-            var filterText by remember { mutableStateOf("") }
+            var filterText by rememberSaveable { mutableStateOf("") }
             val filteredModels = models.filterByKeywords(filterText)
             Column(
                 modifier = Modifier
@@ -1016,7 +1016,8 @@ private fun ModelPicker(
                         }
                     }
 
-                    itemsIndexed(filteredModels) { index, it ->
+                    // 拉取到的模型各自带随机生成的 id，接口返回重复的 modelId 时也不会撞 key
+                    itemsIndexed(filteredModels, key = { _, model -> model.id }) { index, it ->
                         Surface(
                             shape = cardGroupItemShape(index, filteredModels.size),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1078,7 +1079,7 @@ private fun ModelPicker(
                                         }
                                     }
                                 ) {
-                                    Icon(if (added) HugeIcons.Tick01 else HugeIcons.Add01, null)
+                                    Icon(if (added) HugeIcons.Tick01 else HugeIcons.Add01, stringResource(if (added) R.string.setting_provider_page_remove_model else R.string.setting_provider_page_add_model))
                                 }
                             }
                         }
@@ -1112,7 +1113,7 @@ private fun ModelPicker(
                 showModal = true
             }
         ) {
-            Icon(HugeIcons.Package01, null)
+            Icon(HugeIcons.Package01, stringResource(R.string.setting_provider_page_models))
         }
     }
 }
@@ -1326,7 +1327,7 @@ private fun ModelCard(
                             },
                             modifier = Modifier.align(Alignment.CenterStart)
                         ) {
-                            Icon(HugeIcons.Cancel01, null)
+                            Icon(HugeIcons.Cancel01, stringResource(R.string.common_close))
                         }
                         Text(
                             text = stringResource(R.string.setting_provider_page_edit_model),
@@ -1557,7 +1558,7 @@ private fun ProviderOverrideSettings(
                             modifier = Modifier.size(24.dp)
                         )
                         Text(
-                            text = "${providerOverride.name} (Override)",
+                            text = stringResource(R.string.setting_provider_page_override_name, providerOverride.name),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -1567,14 +1568,14 @@ private fun ProviderOverrideSettings(
                                 showProviderConfig = true
                             }
                         ) {
-                            Icon(HugeIcons.Tools, contentDescription = "Edit override")
+                            Icon(HugeIcons.Tools, contentDescription = stringResource(R.string.setting_provider_page_edit_override))
                         }
                         IconButton(
                             onClick = {
                                 onUpdateProviderOverride(null)
                             }
                         ) {
-                            Icon(HugeIcons.Cancel01, contentDescription = "Remove override")
+                            Icon(HugeIcons.Cancel01, contentDescription = stringResource(R.string.setting_provider_page_remove_override))
                         }
                     }
                 }

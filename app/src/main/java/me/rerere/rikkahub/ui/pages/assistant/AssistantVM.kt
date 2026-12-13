@@ -3,6 +3,7 @@ package me.rerere.rikkahub.ui.pages.assistant
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -12,6 +13,7 @@ import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Avatar
+import me.rerere.rikkahub.data.repository.ConversationRepository
 import me.rerere.rikkahub.data.repository.MemoryRepository
 import me.rerere.rikkahub.data.repository.memoryId
 import me.rerere.rikkahub.service.ChatService
@@ -21,6 +23,7 @@ class AssistantVM(
     private val memoryRepository: MemoryRepository,
     private val chatService: ChatService,
     private val filesManager: FilesManager,
+    private val conversationRepository: ConversationRepository,
 ) : ViewModel() {
     val settings: StateFlow<Settings> = settingsStore.settingsFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, Settings.dummy())
@@ -56,6 +59,15 @@ class AssistantVM(
             memoryRepository.deleteFilesOfAssistant(assistant.id.toString())
             chatService.deleteConversationsOfAssistant(assistant.id)
         }
+    }
+
+    /** 删除确认框里显示这个助手下有多少对话；查不到时返回 null，文案退回不带数字的版本 */
+    suspend fun conversationCountOf(assistant: Assistant): Int? = try {
+        conversationRepository.countConversationsByAssistant()[assistant.id] ?: 0
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
     }
 
     private fun cleanupAssistantFiles(assistant: Assistant) {

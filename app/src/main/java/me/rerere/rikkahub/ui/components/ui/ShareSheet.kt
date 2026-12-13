@@ -31,6 +31,8 @@ import me.rerere.hugeicons.stroke.Share03
 import me.rerere.rikkahub.data.datastore.migration.migrateProviderQuotaQuery
 import me.rerere.rikkahub.utils.JsonInstant
 import kotlin.io.encoding.Base64
+import androidx.compose.ui.res.stringResource
+import me.rerere.rikkahub.R
 
 @Composable
 fun ShareSheet(
@@ -55,7 +57,7 @@ fun ShareSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("共享你的LLM模型", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.share_sheet_title), style = MaterialTheme.typography.titleLarge)
 
                     IconButton(
                         onClick = {
@@ -72,7 +74,7 @@ fun ShareSheet(
                             }
                         }
                     ) {
-                        Icon(HugeIcons.Share03, null)
+                        Icon(HugeIcons.Share03, stringResource(R.string.share))
                     }
                 }
 

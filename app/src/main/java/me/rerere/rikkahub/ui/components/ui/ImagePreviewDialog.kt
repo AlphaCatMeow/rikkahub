@@ -33,6 +33,7 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.ui.context.LocalToaster
 import org.koin.compose.koinInject
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun ImagePreviewDialog(
@@ -72,7 +73,7 @@ fun ImagePreviewDialog(
                 IconButton(
                     onClick = { saveImage(images[state.currentPage]) }
                 ) {
-                    Icon(HugeIcons.Download01, null, tint = Color.White)
+                    Icon(HugeIcons.Download01, stringResource(R.string.common_save), tint = Color.White)
                 }
                 actions(state.currentPage)
             }

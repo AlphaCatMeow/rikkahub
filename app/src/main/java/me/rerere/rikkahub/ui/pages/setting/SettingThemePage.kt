@@ -3,7 +3,7 @@ package me.rerere.rikkahub.ui.pages.setting
 import android.content.ClipData
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,8 +48,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -85,6 +88,7 @@ import me.rerere.ui.components.RikkaConfirmDialog
 import org.koin.androidx.compose.koinViewModel
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
+import me.rerere.rikkahub.utils.readableContentWidth
 
 private val themeJson = Json {
     ignoreUnknownKeys = true
@@ -120,7 +124,10 @@ fun SettingThemePage(vm: SettingVM = koinViewModel()) {
         containerColor = CustomColors.topBarColors.containerColor
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                // 宽屏上内容居中、限制宽度，顶栏和背景仍然铺满
+                .readableContentWidth(),
             contentPadding = innerPadding + PaddingValues(8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -324,7 +331,8 @@ private fun CustomThemeItem(
         modifier = Modifier
             .padding(horizontal = 8.dp)
             .clip(RoundedCornerShape(16.dp))
-            .clickable { onSelect() },
+            // 单选：选中状态除了色环大小，也报给无障碍服务
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect),
         headlineContent = { Text(theme.name.ifEmpty { "Unnamed" }) },
         leadingContent = {
             Box(contentAlignment = Alignment.Center) {
@@ -405,6 +413,8 @@ private fun CustomThemeEditSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // 键盘弹出时整体上移：名称输入框所在的滚动区收缩，保存按钮留在键盘上方
+                .imePadding()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp),
         ) {
@@ -501,7 +511,7 @@ private fun ImportThemeDialog(
     onDismiss: () -> Unit,
     onImport: (CustomTheme) -> Unit,
 ) {
-    var jsonText by remember { mutableStateOf("") }
+    var jsonText by rememberSaveable { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(

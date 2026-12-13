@@ -57,6 +57,7 @@ import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
 import me.rerere.rikkahub.ui.components.richtext.SelectableContent
 import me.rerere.rikkahub.ui.components.ui.CardGroup
+import me.rerere.rikkahub.ui.components.ui.DiscardChangesDialog
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.theme.CustomColors
@@ -98,6 +99,7 @@ fun MemoryFilePage(memoryId: String, path: String?) {
     var draftAliasInput by rememberSaveable { mutableStateOf("") }
     var draftBody by rememberSaveable { mutableStateOf("") }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
 
     val pathConflictMessage = stringResource(R.string.memory_file_page_path_conflict)
 
@@ -134,8 +136,25 @@ fun MemoryFilePage(memoryId: String, path: String?) {
         }
     }
 
-    // 编辑已有文件时，返回是放弃修改回到详情，而不是离开页面
-    BackHandler(enabled = editing && !isNew) { editing = false }
+    // 新建时什么都填了就算改过；编辑已有文件时和打开编辑时的内容比
+    val dirty = editing && if (isNew) {
+        draftPath.isNotBlank() || draftTitle.isNotBlank() || draftDescription.isNotBlank() ||
+            draftAliases.isNotEmpty() || draftAliasInput.isNotBlank() || draftBody.isNotBlank()
+    } else {
+        draftContent != unchangedContent
+    }
+
+    // 编辑已有文件时，返回是回到详情；新建时是离开页面
+    fun leaveEditing() {
+        if (isNew) navController.popBackStack() else editing = false
+    }
+
+    // 有没保存的修改时先确认，避免返回时悄悄丢掉
+    fun requestLeaveEditing() {
+        if (dirty) showDiscardDialog = true else leaveEditing()
+    }
+
+    BackHandler(enabled = editing && (!isNew || dirty)) { requestLeaveEditing() }
 
     Scaffold(
         topBar = {
@@ -156,7 +175,7 @@ fun MemoryFilePage(memoryId: String, path: String?) {
                 navigationIcon = {
                     if (editing && !isNew) {
                         FilledTonalIconButton(
-                            onClick = { editing = false },
+                            onClick = { requestLeaveEditing() },
                             shapes = IconButtonDefaults.shapes(),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = CustomColors.listItemColors.containerColor
@@ -167,6 +186,8 @@ fun MemoryFilePage(memoryId: String, path: String?) {
                                 contentDescription = stringResource(R.string.cancel),
                             )
                         }
+                    } else if (isNew) {
+                        BackButton(onClick = { requestLeaveEditing() })
                     } else {
                         BackButton()
                     }
@@ -253,6 +274,15 @@ fun MemoryFilePage(memoryId: String, path: String?) {
             }
         }
     }
+
+    DiscardChangesDialog(
+        show = showDiscardDialog,
+        onDiscard = {
+            showDiscardDialog = false
+            leaveEditing()
+        },
+        onDismiss = { showDiscardDialog = false },
+    )
 
     RikkaConfirmDialog(
         show = showDeleteDialog,

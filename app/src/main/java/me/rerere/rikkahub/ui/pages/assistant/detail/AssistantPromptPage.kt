@@ -637,7 +637,7 @@ private fun AssistantRegexCard(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.assistant_page_regex_replace_string)) },
-                        placeholder = { Text("e.g., [EMAIL]") }
+                        placeholder = { Text(stringResource(R.string.assistant_page_regex_replace_placeholder)) }
                     )
 
                     Text(

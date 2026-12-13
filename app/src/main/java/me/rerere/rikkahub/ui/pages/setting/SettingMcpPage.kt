@@ -45,8 +45,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -108,7 +111,7 @@ fun SettingMcpPage(vm: SettingVM = koinViewModel()) {
                             showImportDialog = true
                         }
                     ) {
-                        Icon(HugeIcons.FileImport, null)
+                        Icon(HugeIcons.FileImport, stringResource(R.string.common_import))
                     }
                     IconButton(
                         onClick = {
@@ -120,7 +123,7 @@ fun SettingMcpPage(vm: SettingVM = koinViewModel()) {
                             navController.navigate(Screen.SettingMcpDetail(serverId = config.id.toString()))
                         }
                     ) {
-                        Icon(HugeIcons.Add01, null)
+                        Icon(HugeIcons.Add01, stringResource(R.string.add))
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -263,6 +266,19 @@ private fun McpServerItem(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // 状态图标配一段文字，读屏时不只靠图标/颜色区分
+            val statusLabel = stringResource(
+                when (status) {
+                    McpStatus.Idle -> R.string.setting_mcp_status_idle
+                    McpStatus.Connecting -> R.string.setting_mcp_status_connecting
+                    McpStatus.Connected -> R.string.setting_mcp_status_connected
+                    is McpStatus.Reconnecting -> R.string.setting_mcp_status_reconnecting
+                    is McpStatus.Error -> R.string.setting_mcp_status_error
+                    McpStatus.NeedsAuthorization -> R.string.setting_mcp_status_needs_authorization
+                    McpStatus.Authorizing -> R.string.setting_mcp_status_authorizing
+                }
+            )
+            Box(modifier = Modifier.clearAndSetSemantics { contentDescription = statusLabel }) {
             when (status) {
                 McpStatus.Idle -> Icon(HugeIcons.MessageBlocked, null)
                 McpStatus.Connecting -> CircularProgressIndicator(
@@ -281,6 +297,7 @@ private fun McpServerItem(
                     modifier = Modifier.size(24.dp)
                 )
             }
+            }
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -296,8 +313,12 @@ private fun McpServerItem(
                     )
                     val dotColor =
                         if (item.commonOptions.enable) MaterialTheme.extendColors.green6 else MaterialTheme.extendColors.red6
+                    val enableLabel = stringResource(
+                        if (item.commonOptions.enable) R.string.setting_mcp_status_enabled else R.string.setting_mcp_status_disabled
+                    )
                     Box(
                         modifier = Modifier
+                            .clearAndSetSemantics { contentDescription = enableLabel }
                             .size(8.dp)
                             .drawWithContent {
                                 drawCircle(
@@ -331,7 +352,7 @@ private fun McpServerItem(
                 if (status == McpStatus.NeedsAuthorization) {
                     val context = LocalContext.current
                     Text(
-                        text = "需要 OAuth 授权",
+                        text = stringResource(R.string.setting_mcp_page_needs_oauth),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -339,19 +360,19 @@ private fun McpServerItem(
                         onClick = { mcpManager.startAuthorization(item, context) },
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                     ) {
-                        Text("OAuth 授权")
+                        Text(stringResource(R.string.setting_mcp_page_oauth_authorize))
                     }
                 }
                 if (status == McpStatus.Authorizing) {
                     Text(
-                        text = "正在授权，请在浏览器中完成…",
+                        text = stringResource(R.string.setting_mcp_page_authorizing),
                         style = MaterialTheme.typography.labelSmall,
                     )
                     TextButton(
                         onClick = { mcpManager.cancelAuthorization(item) },
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                     ) {
-                        Text("取消授权")
+                        Text(stringResource(R.string.setting_mcp_page_cancel_authorization))
                     }
                 }
             }
@@ -407,7 +428,7 @@ private fun McpImportModal(
     onDismiss: () -> Unit,
     onImport: (List<McpServerConfig>) -> Unit,
 ) {
-    var jsonText by remember { mutableStateOf("") }
+    var jsonText by rememberSaveable { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val noValidConfigMsg = stringResource(R.string.setting_mcp_page_import_no_valid_config)
     val parseErrorMsg = stringResource(R.string.setting_mcp_page_import_parse_error)

@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -44,7 +45,7 @@ fun CompressContextDialog(
     onDismiss: () -> Unit,
     onConfirm: (additionalPrompt: String, keepRecentMessages: Int) -> Job
 ) {
-    var additionalPrompt by remember { mutableStateOf("") }
+    var additionalPrompt by rememberSaveable { mutableStateOf("") }
     // 默认全部压缩，请求前缀与对话一致，缓存命中最好
     var keepRecentText by remember { mutableStateOf("0") }
     val keepRecentMessages = keepRecentText.toIntOrNull() ?: 0
@@ -117,7 +118,7 @@ fun CompressContextDialog(
                                 onClick = { keepRecentText = (keepRecentMessages - 1).toString() },
                                 enabled = keepRecentMessages > 0,
                             ) {
-                                Icon(HugeIcons.Remove01, contentDescription = "Decrease")
+                                Icon(HugeIcons.Remove01, contentDescription = stringResource(R.string.common_decrease))
                             }
                             BasicTextField(
                                 value = keepRecentText,
@@ -142,7 +143,7 @@ fun CompressContextDialog(
                                     .padding(vertical = 8.dp),
                             )
                             FilledTonalIconButton(onClick = { keepRecentText = (keepRecentMessages + 1).toString() }) {
-                                Icon(HugeIcons.Add01, contentDescription = "Increase")
+                                Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.common_increase))
                             }
                         }
                         Text(

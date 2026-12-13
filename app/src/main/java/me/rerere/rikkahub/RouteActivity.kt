@@ -3,6 +3,7 @@ package me.rerere.rikkahub
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -39,6 +40,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -244,7 +246,17 @@ class RouteActivity : AppCompatActivity() {
             }
             Intent.ACTION_SEND -> Screen.ShareHandler(
                 text = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty(),
-                streamUri = intent.getStringExtra(Intent.EXTRA_STREAM),
+                // EXTRA_STREAM 是 Uri，用 getStringExtra 会拿到 null；读取授权跟着本 Activity，
+                // 分享页和聊天页都在这个 Activity 里，聊天页会把内容复制进应用存储
+                streamUris = listOfNotNull(
+                    IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                ).map { it.toString() },
+            )
+            Intent.ACTION_SEND_MULTIPLE -> Screen.ShareHandler(
+                text = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty(),
+                streamUris = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                    .orEmpty()
+                    .map { it.toString() },
             )
             Intent.ACTION_PROCESS_TEXT -> Screen.ShareHandler(
                 text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty(),
@@ -367,7 +379,7 @@ class RouteActivity : AppCompatActivity() {
                                 entry<Screen.ShareHandler> { key ->
                                     ShareHandlerPage(
                                         text = key.text,
-                                        image = key.streamUri
+                                        streams = key.streamUris
                                     )
                                 }
 
@@ -668,7 +680,7 @@ sealed interface Screen : NavKey {
     ) : Screen
 
     @Serializable
-    data class ShareHandler(val text: String, val streamUri: String? = null) : Screen
+    data class ShareHandler(val text: String, val streamUris: List<String> = emptyList()) : Screen
 
     @Serializable
     data object History : Screen

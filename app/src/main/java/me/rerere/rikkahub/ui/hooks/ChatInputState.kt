@@ -9,6 +9,11 @@ import androidx.compose.runtime.setValue
 import me.rerere.ai.ui.UIMessagePart
 import kotlin.uuid.Uuid
 
+/** 输入框里还没发出去的内容：文字和待发送的附件 */
+data class ChatInputDraft(val text: String, val attachments: List<UIMessagePart>) {
+    fun isEmpty(): Boolean = text.isEmpty() && attachments.isEmpty()
+}
+
 class ChatInputState {
     val textContent = TextFieldState()
     var messageContent by mutableStateOf(listOf<UIMessagePart>())
@@ -20,16 +25,55 @@ class ChatInputState {
     private var editingParts: List<UIMessagePart>? = null
     private var editingAttachmentUrls: Set<String> = emptySet()
 
+    // 进入编辑前输入框里的草稿，编辑结束（提交或取消）时放回去
+    private var draftBeforeEdit: Draft? = null
+
+    private data class Draft(val text: String, val content: List<UIMessagePart>)
+
+    /** 清空输入；如果是从编辑状态退出，恢复进入编辑前的草稿 */
     fun clearInput() {
-        textContent.setTextAndPlaceCursorAtEnd("")
-        messageContent = emptyList()
+        val draft = draftBeforeEdit
+        draftBeforeEdit = null
+        textContent.setTextAndPlaceCursorAtEnd(draft?.text ?: "")
+        messageContent = draft?.content ?: emptyList()
         editingMessage = null
         editingReasoning = null
         editingParts = null
         editingAttachmentUrls = emptySet()
     }
 
+    /** 开始编辑一条历史消息，先把当前草稿存起来（已在编辑另一条时保留最早的草稿） */
+    fun startEditing(messageId: Uuid, contents: List<UIMessagePart>) {
+        if (!isEditing()) {
+            draftBeforeEdit = Draft(text = textContent.text.toString(), content = messageContent)
+        }
+        editingMessage = messageId
+        setContents(contents)
+    }
+
     fun isEditing() = editingMessage != null
+
+    /**
+     * 要保存的草稿。编辑历史消息时输入框里是那条消息的内容，不算草稿，返回进入编辑前的草稿。
+     */
+    fun draftForSaving(): ChatInputDraft {
+        if (isEditing()) {
+            val draft = draftBeforeEdit ?: return ChatInputDraft(text = "", attachments = emptyList())
+            return ChatInputDraft(text = draft.text, attachments = draft.content)
+        }
+        return ChatInputDraft(text = textContent.text.toString(), attachments = messageContent)
+    }
+
+    /** 放回之前保存的草稿，退出编辑状态 */
+    fun restoreDraft(draft: ChatInputDraft) {
+        draftBeforeEdit = null
+        editingMessage = null
+        editingReasoning = null
+        editingParts = null
+        editingAttachmentUrls = emptySet()
+        textContent.setTextAndPlaceCursorAtEnd(draft.text)
+        messageContent = draft.attachments
+    }
 
     fun setMessageText(text: String) {
         textContent.setTextAndPlaceCursorAtEnd(text)

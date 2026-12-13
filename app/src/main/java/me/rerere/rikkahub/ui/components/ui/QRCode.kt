@@ -13,6 +13,8 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.set
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import androidx.compose.ui.res.stringResource
+import me.rerere.rikkahub.R
 
 @Composable
 fun QRCode(
@@ -40,7 +42,7 @@ fun QRCode(
     }
     Image(
         bitmap = bitmap.asImageBitmap(),
-        contentDescription = "qrcode:$value",
+        contentDescription = stringResource(R.string.common_qr_code),
         modifier = modifier
     )
 }

@@ -61,6 +61,7 @@ import me.rerere.hugeicons.stroke.ComputerTerminal01
 import me.rerere.hugeicons.stroke.Files02
 import me.rerere.hugeicons.stroke.Folder01
 import me.rerere.hugeicons.stroke.Image02
+import me.rerere.hugeicons.stroke.Sent
 import me.rerere.hugeicons.stroke.MusicNote03
 import me.rerere.hugeicons.stroke.Package
 import me.rerere.hugeicons.stroke.Package01
@@ -124,6 +125,8 @@ internal fun FilesPicker(
     onPickFile: () -> Unit,
     onSketch: () -> Unit,
     onStartVoiceMode: (() -> Unit)? = null,
+    // 长按发送按钮的可见入口：只发送消息，不让模型回复
+    onSendWithoutReply: (() -> Unit)? = null,
 ) {
     val settings = LocalSettings.current
     val provider = chatModel?.findProvider(providers = settings.providers)
@@ -221,7 +224,13 @@ internal fun FilesPicker(
                 val showMcp = settings.mcpServers.isNotEmpty()
                 // 限制了上下文消息数就是滚动上下文，旧消息会自动移出，不需要压缩
                 val showCompress = assistant.contextMessageLimit <= 0
-                val itemCount = 2 + listOf(showWorkspace, showWorkspace && showCwd, showMcp, showCompress).count { it }
+                val itemCount = 2 + listOf(
+                    showWorkspace,
+                    showWorkspace && showCwd,
+                    showMcp,
+                    showCompress,
+                    onSendWithoutReply != null,
+                ).count { it }
                 var itemIndex = 0
                 Column(
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -356,6 +365,21 @@ internal fun FilesPicker(
                             },
                         ) {
                             Text(stringResource(R.string.chat_page_compress_context))
+                        }
+                    }
+
+                    if (onSendWithoutReply != null) {
+                        SegmentedListItem(
+                            onClick = onSendWithoutReply,
+                            shapes = ListItemDefaults.segmentedShapes(index = itemIndex++, count = itemCount),
+                            leadingContent = {
+                                Icon(
+                                    imageVector = HugeIcons.Sent,
+                                    contentDescription = null,
+                                )
+                            },
+                        ) {
+                            Text(stringResource(R.string.chat_input_send_without_reply))
                         }
                     }
                 }

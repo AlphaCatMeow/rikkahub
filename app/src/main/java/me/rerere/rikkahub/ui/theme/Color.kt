@@ -63,7 +63,25 @@ data class ExtendColors(
     val gray8: Color,
     val gray9: Color,
     val gray10: Color,
-)
+) {
+    // 语义化取色：浅色主题取色阶深的一端、深色主题取浅的一端（深色主题的色阶是反过来排的），
+    // 正文字号在 surfaceContainer 系列底色上都不低于 4.5:1
+
+    /** diff 新增行、成功状态的文字色 */
+    val diffAdded: Color get() = green9
+
+    /** diff 删除行的文字色 */
+    val diffRemoved: Color get() = red8
+
+    /** JSON 字符串值 */
+    val jsonString: Color get() = green9
+
+    /** JSON 布尔值 */
+    val jsonBoolean: Color get() = orange8
+
+    /** JSON 数字 */
+    val jsonNumber: Color get() = blue8
+}
 
 fun lightExtendColors(): ExtendColors = ExtendColors(
     red1 = Color(255, 236, 232),

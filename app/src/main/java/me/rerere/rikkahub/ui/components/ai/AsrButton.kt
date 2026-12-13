@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.rerere.asr.ASRState
 import me.rerere.rikkahub.R
+import me.rerere.ui.hooks.rememberReducedMotion
 import me.rerere.asr.ASRStatus
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Voice
@@ -126,16 +127,21 @@ internal fun AsrButton(
                         modifier = Modifier.size(36.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        val infiniteTransition = rememberInfiniteTransition(label = "asr_pulse")
-                        val scale by infiniteTransition.animateFloat(
-                            initialValue = 0.8f,
-                            targetValue = 1.2f,
-                            animationSpec = infiniteRepeatable(
-                                animation = tween(600, easing = LinearEasing),
-                                repeatMode = RepeatMode.Reverse
-                            ),
-                            label = "asr_pulse_scale"
-                        )
+                        // 系统关掉动画时圆点不呼吸，停在原始大小
+                        val scale = if (rememberReducedMotion()) {
+                            1f
+                        } else {
+                            val infiniteTransition = rememberInfiniteTransition(label = "asr_pulse")
+                            infiniteTransition.animateFloat(
+                                initialValue = 0.8f,
+                                targetValue = 1.2f,
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(600, easing = LinearEasing),
+                                    repeatMode = RepeatMode.Reverse
+                                ),
+                                label = "asr_pulse_scale"
+                            ).value
+                        }
                         Box(
                             modifier = Modifier
                                 .size(8.dp)

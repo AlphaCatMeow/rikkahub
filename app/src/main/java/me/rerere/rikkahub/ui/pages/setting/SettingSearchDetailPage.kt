@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -63,6 +64,7 @@ import me.rerere.search.SearchServiceOptions
 import me.rerere.ui.components.FormItem
 import org.koin.androidx.compose.koinViewModel
 import kotlin.uuid.Uuid
+import me.rerere.rikkahub.utils.readableContentWidth
 
 @Composable
 fun SettingSearchDetailPage(
@@ -120,6 +122,8 @@ fun SettingSearchDetailPage(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                // 宽屏上内容居中、限制宽度，顶栏和背景仍然铺满
+                .readableContentWidth()
                 .imePadding(),
             contentPadding = padding + PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -237,7 +241,7 @@ private fun SearchTestSection(
     options: SearchServiceOptions,
     commonOptions: SearchCommonOptions
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var testing by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Result<SearchResult>?>(null) }
     val scope = rememberCoroutineScope()
@@ -397,10 +401,10 @@ internal fun TavilyOptions(
 
     FormItem(
         label = {
-            Text("Include Answer")
+            Text(stringResource(R.string.search_detail_include_answer))
         },
         description = {
-            Text("Let Tavily generate an answer summary alongside the search results")
+            Text(stringResource(R.string.search_detail_include_answer_desc))
         },
         tail = {
             Switch(
@@ -466,7 +470,7 @@ internal fun DoubaoOptions(
         )
     }
 
-    FormItem(label = { Text("Mode") }) {
+    FormItem(label = { Text(stringResource(R.string.search_detail_mode)) }) {
         val modes = DoubaoSearchMode.entries
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             modes.forEachIndexed { index, mode ->

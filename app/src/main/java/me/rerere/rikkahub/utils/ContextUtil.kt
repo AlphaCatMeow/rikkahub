@@ -27,6 +27,7 @@ import androidx.core.net.toUri
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
+import me.rerere.rikkahub.R
 
 private const val TAG = "ContextUtil"
 
@@ -68,10 +69,11 @@ fun Context.writeClipboardText(text: String) {
         getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
     runCatching {
         clipboardManager.setPrimaryClip(android.content.ClipData.newPlainText("text", text))
-        Log.i(TAG, "writeClipboardText: $text")
+        // 剪贴板里可能是密钥、聊天内容，日志只记长度
+        Log.i(TAG, "writeClipboardText: length=${text.length}")
     }.onFailure {
-        Log.e(TAG, "writeClipboardText: $text", it)
-        Toast.makeText(this, "Failed to write text into clipboard", Toast.LENGTH_SHORT).show()
+        Log.e(TAG, "writeClipboardText failed: length=${text.length}", it)
+        Toast.makeText(this, getString(R.string.context_clipboard_write_failed), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -124,7 +126,7 @@ fun Context.openUrl(url: String) {
         intent.launchUrl(this, url.toUri())
     }.onFailure {
         it.printStackTrace()
-        Toast.makeText(this, "Failed to open URL: $url", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.context_open_url_failed, url), Toast.LENGTH_SHORT).show()
     }
 }
 

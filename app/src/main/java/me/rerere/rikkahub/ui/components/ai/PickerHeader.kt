@@ -29,6 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -64,6 +66,7 @@ internal fun PickerHeader(
         ) {
             Text(
                 text = title,
+                modifier = Modifier.semantics { heading() },
                 // 各语言标题长短差别很大，放不下两行时自动缩小字号
                 autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 28.sp),
                 maxLines = 2,
@@ -240,6 +243,7 @@ internal fun SheetHeader(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier
                 .weight(1f)
+                .semantics { heading() }
                 .padding(start = if (navigationIcon == null) 8.dp else 4.dp),
         )
         actions()

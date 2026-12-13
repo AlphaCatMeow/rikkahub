@@ -135,7 +135,7 @@ fun SkillsPage() {
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { showImportSheet = true }) {
-                Icon(HugeIcons.Add01, contentDescription = null)
+                Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.add))
             }
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

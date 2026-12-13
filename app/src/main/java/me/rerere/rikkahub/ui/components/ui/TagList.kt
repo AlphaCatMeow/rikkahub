@@ -1,12 +1,12 @@
 package me.rerere.rikkahub.ui.components.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,9 +23,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,45 +57,49 @@ fun TagsInput(
     ) {
         // 显示已选择的tags
         selectedTags.fastForEach { tag ->
-            InputChip(onClick = {}, label = {
+            // 整个标签（48dp 可点高度）点一下就移除，右侧的叉只作提示
+            InputChip(onClick = {
+                onValueChange(
+                    value.filter { it != tag.id }, tags
+                )
+            }, label = {
                 Text(tag.name)
             }, selected = false, trailingIcon = {
                 Icon(
                     imageVector = HugeIcons.Cancel01,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .clickable {
-                            onValueChange(
-                                value.filter { it != tag.id }, tags
-                            )
-                        },
+                    contentDescription = stringResource(R.string.delete),
+                    modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             })
         }
 
         // 添加按钮
-        Surface(
-            shape = CircleShape,
-            tonalElevation = 2.dp,
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable { showAddDialog = true }) {
-            Icon(
-                imageVector = HugeIcons.Add01,
-                contentDescription = stringResource(R.string.add),
-                modifier = Modifier
-                    .padding(6.dp)
-                    .size(16.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
+        // 外观 28dp 圆形，可点区域 48dp
+        TouchTargetBox(
+            onClick = { showAddDialog = true },
+            visualSize = 28.dp,
+        ) {
+            Surface(
+                shape = CircleShape,
+                tonalElevation = 2.dp,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Icon(
+                    imageVector = HugeIcons.Add01,
+                    contentDescription = stringResource(R.string.add),
+                    modifier = Modifier
+                        .padding(6.dp)
+                        .size(16.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 
     // 添加tag对话框
     if (showAddDialog) {
-        var tagName by remember { mutableStateOf("") }
+        var tagName by rememberSaveable { mutableStateOf("") }
         var showError by remember { mutableStateOf(false) }
 
         // 获取未选择的标签

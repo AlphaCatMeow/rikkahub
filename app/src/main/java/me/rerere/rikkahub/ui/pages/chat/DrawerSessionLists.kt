@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -178,8 +180,12 @@ internal fun DrawerItemRow(
             .combinedClickable(
                 role = Role.Button,
                 onClick = onClick,
+                // 长按弹出这一行的操作菜单，读屏时读出“更多选项”
+                onLongClickLabel = stringResource(R.string.more_options),
                 onLongClick = onLongClick,
-            ),
+            )
+            // 当前会话除了底色，也把“已选中”报给无障碍服务
+            .semantics { this.selected = selected },
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
@@ -457,7 +463,7 @@ private fun DrawerDateHeader(date: LocalDate) {
 }
 
 @Composable
-private fun DrawerDeleteDialog(text: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun DrawerDeleteDialog(text: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.confirm_delete)) },

@@ -77,4 +77,29 @@ class ChatInputStateTest {
 
         assertNull(state.editingReasoning)
     }
+
+    @Test
+    fun `draft typed before editing comes back when editing ends`() {
+        val draftImage = UIMessagePart.Image("file:///draft.png")
+        val state = ChatInputState().apply {
+            setMessageText("my draft")
+            messageContent = listOf(draftImage)
+        }
+
+        state.startEditing(Uuid.random(), listOf(UIMessagePart.Text("old message")))
+        assertEquals("old message", state.textContent.text.toString())
+        assertEquals(emptyList<UIMessagePart>(), state.messageContent)
+
+        // 编辑中切到另一条消息，仍然保留最早的草稿
+        state.startEditing(Uuid.random(), listOf(UIMessagePart.Text("another message")))
+        state.clearInput()
+
+        assertEquals("my draft", state.textContent.text.toString())
+        assertEquals(listOf(draftImage), state.messageContent)
+        assertNull(state.editingMessage)
+
+        // 草稿只恢复一次，之后正常清空
+        state.clearInput()
+        assertEquals("", state.textContent.text.toString())
+    }
 }

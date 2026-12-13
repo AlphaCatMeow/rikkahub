@@ -48,6 +48,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,10 +77,12 @@ import me.rerere.hugeicons.stroke.Tools
 import me.rerere.hugeicons.stroke.View
 import me.rerere.hugeicons.stroke.ViewOff
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.ai.mcp.McpCommonOptions
 import me.rerere.rikkahub.data.ai.mcp.McpManager
 import me.rerere.rikkahub.data.ai.mcp.McpServerConfig
 import me.rerere.rikkahub.data.ai.mcp.McpTool
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.components.ui.DiscardChangesDialog
 import me.rerere.rikkahub.ui.components.ui.PagerTab
 import me.rerere.rikkahub.ui.components.ui.PagerTabs
 import me.rerere.rikkahub.ui.components.ui.Tag
@@ -117,6 +120,16 @@ fun SettingMcpDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
     val context = LocalContext.current
     // 草稿放在页面这一层，切到工具页再切回来不会丢掉没保存的修改
     var draft by remember { mutableStateOf(config) }
+    // 上次保存（或打开页面时）的草稿，用来判断返回时有没有没保存的修改
+    var savedDraft by remember { mutableStateOf(config) }
+    val hasUnsavedChanges = draft.basicSettingsFields() != savedDraft.basicSettingsFields()
+    var showDiscardDialog by remember { mutableStateOf(false) }
+
+    fun requestBack() {
+        if (hasUnsavedChanges) showDiscardDialog = true else navController.popBackStack()
+    }
+
+    BackHandler(enabled = hasUnsavedChanges) { requestBack() }
 
     val onSave = {
         // 只合并基础设置里能改的字段，工具列表和 OAuth 状态以后台同步写回的为准
@@ -137,6 +150,7 @@ fun SettingMcpDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
                 }
             )
         }
+        savedDraft = draft
         toaster.show(
             context.getString(R.string.setting_provider_page_save_success),
             type = ToastType.Success
@@ -177,7 +191,7 @@ fun SettingMcpDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    BackButton()
+                    BackButton(onClick = { requestBack() })
                 },
                 colors = CustomColors.topBarColors,
                 title = {
@@ -229,7 +243,25 @@ fun SettingMcpDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
             }
         }
     }
+
+    DiscardChangesDialog(
+        show = showDiscardDialog,
+        onDiscard = {
+            showDiscardDialog = false
+            navController.popBackStack()
+        },
+        onDismiss = { showDiscardDialog = false },
+    )
 }
+
+// 基础设置页能改、保存时会写回的部分；工具列表和 OAuth 状态由后台同步，不算用户的修改
+private fun McpServerConfig.basicSettingsFields(): McpServerConfig = clone(
+    commonOptions = McpCommonOptions(
+        enable = commonOptions.enable,
+        name = commonOptions.name,
+        headers = commonOptions.headers,
+    )
+)
 
 @Composable
 private fun McpBasicSettingsTab(
@@ -581,7 +613,7 @@ private fun McpCommonOptionsConfigure(
                                     IconButton(onClick = { headerValueVisible = !headerValueVisible }) {
                                         Icon(
                                             if (headerValueVisible) HugeIcons.ViewOff else HugeIcons.View,
-                                            contentDescription = null
+                                            contentDescription = stringResource(if (headerValueVisible) R.string.common_hide_password else R.string.common_show_password)
                                         )
                                     }
                                 },
@@ -721,7 +753,7 @@ private fun McpToolCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "启用",
+                        text = stringResource(R.string.setting_mcp_page_enable),
                         style = MaterialTheme.typography.labelSmall,
                     )
                     Switch(
@@ -737,7 +769,7 @@ private fun McpToolCard(
                 ) {
                     Icon(
                         if (expanded) HugeIcons.ArrowUp01 else HugeIcons.ArrowDown01,
-                        contentDescription = null,
+                        contentDescription = stringResource(if (expanded) R.string.code_block_collapse else R.string.code_block_expand),
                         modifier = Modifier.size(16.dp)
                     )
                 }

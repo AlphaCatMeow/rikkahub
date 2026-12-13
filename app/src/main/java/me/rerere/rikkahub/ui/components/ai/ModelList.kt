@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -235,7 +236,7 @@ internal fun ModelSelectorButton(
                 ) {
                     Icon(
                         imageVector = HugeIcons.Cancel01,
-                        contentDescription = "Clear"
+                        contentDescription = stringResource(R.string.common_clear)
                     )
                 }
             }
@@ -301,7 +302,7 @@ internal fun ModelField(
             if (onClear != null && model != null) {
                 Icon(
                     imageVector = HugeIcons.Cancel01,
-                    contentDescription = "Clear",
+                    contentDescription = stringResource(R.string.common_clear),
                     modifier = Modifier
                         .clip(CircleShape)
                         .clickable(onClick = onClear),
@@ -389,7 +390,7 @@ private fun ColumnScope.ModelList(
         model to provider
     }
 
-    var searchKeywords by remember { mutableStateOf("") }
+    var searchKeywords by rememberSaveable { mutableStateOf("") }
 
     // 折叠的供应商（持久化），搜索时全部展开
     var collapsedProvidersPref by rememberSharedPreferenceString("model_list_collapsed_providers", "")
@@ -538,7 +539,7 @@ private fun ColumnScope.ModelList(
             .fillMaxWidth(),
     ) {
         if (providers.isEmpty()) {
-            item {
+            item(contentType = "empty") {
                 Column {
                     Text(
                         text = stringResource(R.string.model_list_no_providers),
@@ -559,7 +560,7 @@ private fun ColumnScope.ModelList(
         }
 
         if (favoriteModels.isNotEmpty()) {
-            stickyHeader {
+            stickyHeader(contentType = "header") {
                 Text(
                     text = stringResource(R.string.model_list_favorite),
                     style = MaterialTheme.typography.labelMedium,
@@ -571,7 +572,8 @@ private fun ColumnScope.ModelList(
 
             items(
                 items = favoriteModels,
-                key = { "favorite:" + it.first.id.toString() }
+                key = { "favorite:" + it.first.id.toString() },
+                contentType = { "model" },
             ) { (model, provider) ->
                 ReorderableItem(
                     state = reorderableState,
@@ -602,7 +604,7 @@ private fun ColumnScope.ModelList(
                             ) {
                                 Icon(
                                     HeartIcon,
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.chat_message_remove_favorite),
                                     modifier = Modifier.size(20.dp),
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
@@ -611,7 +613,7 @@ private fun ColumnScope.ModelList(
                         dragHandle = {
                             Icon(
                                 imageVector = HugeIcons.DragDropHorizontal,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.model_list_reorder),
                                 modifier = Modifier.longPressDraggableHandle(
                                     onDragStarted = {
                                         haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
@@ -636,7 +638,7 @@ private fun ColumnScope.ModelList(
 
         providers.fastForEach { providerSetting ->
             val collapsed = isCollapsed(providerSetting)
-            stickyHeader(key = "header:${providerSetting.id}") {
+            stickyHeader(key = "header:${providerSetting.id}", contentType = "header") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -650,7 +652,8 @@ private fun ColumnScope.ModelList(
                     Icon(
                         imageVector = if (collapsed) HugeIcons.ArrowRight01 else HugeIcons.ArrowDown01,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier
+                            .size(16.dp),
                         tint = MaterialTheme.colorScheme.primary,
                     )
 
@@ -672,7 +675,8 @@ private fun ColumnScope.ModelList(
 
             items(
                 items = visibleModelsByProvider[providerSetting.id].orEmpty(),
-                key = { it.id }
+                key = { it.id },
+                contentType = { "model" },
             ) { model ->
                 val favorite = settings.value.favoriteModels.contains(model.id)
                 ModelItem(
@@ -706,14 +710,14 @@ private fun ColumnScope.ModelList(
                             if (favorite) {
                                 Icon(
                                     HeartIcon,
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.chat_message_remove_favorite),
                                     modifier = Modifier.size(20.dp),
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                             } else {
                                 Icon(
                                     imageVector = HugeIcons.Favourite,
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.chat_message_add_favorite),
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -806,6 +810,8 @@ private fun ModelItem(
                     .weight(1f)
                     .combinedClickable(
                         enabled = true,
+                        // 长按直达该模型所属提供商的设置，读屏时读出这个操作
+                        onLongClickLabel = stringResource(R.string.chat_error_action_provider_settings),
                         onLongClick = {
                             onDismiss()
                             navController.navigate(
@@ -901,7 +907,8 @@ fun ModelModalityTag(model: Model) {
         Icon(
             imageVector = HugeIcons.ArrowRight01,
             contentDescription = null,
-            modifier = Modifier.size(LocalTextStyle.current.lineHeight.toDp())
+            modifier = Modifier
+                .size(LocalTextStyle.current.lineHeight.toDp())
         )
         model.outputModalities.fastForEach { modality ->
             Icon(

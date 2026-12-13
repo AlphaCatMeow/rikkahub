@@ -588,7 +588,7 @@ private fun ExportedChatImage(
                         val painter = painterResource(id = R.mipmap.ic_launcher_foreground)
                         Image(
                             painter = painter,
-                            contentDescription = "Logo",
+                            contentDescription = stringResource(R.string.common_app_logo),
                             modifier = Modifier.size(60.dp)
                         )
                     }
@@ -606,7 +606,7 @@ private fun ExportedChatImage(
                     Column {
                         Text(
                             text = stringResource(R.string.export_image_warning),
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                         )
                     }
@@ -731,7 +731,7 @@ private fun ExportedChatMessage(
                                         .allowHardware(false)
                                         .crossfade(false)
                                         .build(),
-                                    contentDescription = "Image",
+                                    contentDescription = stringResource(R.string.common_image),
                                     modifier = Modifier
                                         .sizeIn(maxHeight = 300.dp)
                                         .clip(RoundedCornerShape(12.dp)),

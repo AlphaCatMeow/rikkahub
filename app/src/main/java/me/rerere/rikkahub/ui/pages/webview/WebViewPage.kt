@@ -42,6 +42,8 @@ import me.rerere.ui.webview.WEB_VIEW_BASE_URL
 import me.rerere.ui.webview.WebView
 import me.rerere.ui.webview.WebViewContentCache
 import me.rerere.ui.webview.rememberWebViewState
+import androidx.compose.ui.res.stringResource
+import me.rerere.rikkahub.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,28 +99,28 @@ fun WebViewPage(url: String, contentId: String) {
                 },
                 actions = {
                     IconButton(onClick = { state.reload() }) {
-                        Icon(HugeIcons.Refresh01, contentDescription = "Refresh")
+                        Icon(HugeIcons.Refresh01, contentDescription = stringResource(R.string.common_refresh))
                     }
 
                     IconButton(
                         onClick = { state.goForward() },
                         enabled = state.canGoForward
                     ) {
-                        Icon(HugeIcons.ArrowRight01, contentDescription = "Forward")
+                        Icon(HugeIcons.ArrowRight01, contentDescription = stringResource(R.string.common_forward))
                     }
 
                     val urlHandler = LocalUriHandler.current
                     IconButton(
                         onClick = { showDropdown = true }
                     ) {
-                        Icon(HugeIcons.MoreVertical, contentDescription = "More options")
+                        Icon(HugeIcons.MoreVertical, contentDescription = stringResource(R.string.more_options))
 
                         DropdownMenu(
                             expanded = showDropdown,
                             onDismissRequest = { showDropdown = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Open in Browser") },
+                                text = { Text(stringResource(R.string.webview_page_open_in_browser)) },
                                 leadingIcon = { Icon(HugeIcons.Earth, contentDescription = null) },
                                 onClick = {
                                     showDropdown = false
@@ -130,7 +132,7 @@ fun WebViewPage(url: String, contentId: String) {
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Console Logs") },
+                                text = { Text(stringResource(R.string.webview_page_console_logs)) },
                                 leadingIcon = { Icon(HugeIcons.Bug01, contentDescription = null) },
                                 onClick = {
                                     showDropdown = false
@@ -162,7 +164,7 @@ fun WebViewPage(url: String, contentId: String) {
                     .padding(16.dp)
             ) {
                 Text(
-                    text = "Console Logs",
+                    text = stringResource(R.string.webview_page_console_logs),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
@@ -172,7 +174,7 @@ fun WebViewPage(url: String, contentId: String) {
                         items(state.consoleMessages) { message ->
                             Text(
                                 text = "${message.messageLevel().name}: ${message.message()}\n" +
-                                    "Source: ${message.sourceId()}:${message.lineNumber()}",
+                                    stringResource(R.string.webview_page_console_source, message.sourceId(), message.lineNumber()),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = JetbrainsMono,
                                 modifier = Modifier
@@ -190,7 +192,7 @@ fun WebViewPage(url: String, contentId: String) {
 
                 if (state.consoleMessages.isEmpty()) {
                     Text(
-                        text = "No console messages",
+                        text = stringResource(R.string.webview_page_no_console_messages),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)

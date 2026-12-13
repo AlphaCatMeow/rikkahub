@@ -61,6 +61,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import me.rerere.rikkahub.utils.readableContentWidth
 
 private const val PROXY_TEST_URL = "https://www.google.com/generate_204"
 
@@ -225,7 +226,7 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                                     } else {
                                         HugeIcons.View
                                     },
-                                    contentDescription = null,
+                                    contentDescription = stringResource(if (proxyPasswordVisible) R.string.common_hide_password else R.string.common_show_password),
                                 )
                             }
                         },
@@ -272,6 +273,8 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                // 宽屏上内容居中、限制宽度，顶栏和背景仍然铺满
+                .readableContentWidth()
                 .imePadding(),
             contentPadding = contentPadding + PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

@@ -89,7 +89,7 @@ internal fun ChatSelectionToolbar(
                 }
             ) {
                 IconButton(onClick = { state.cancel() }) {
-                    Icon(HugeIcons.Cancel01, null)
+                    Icon(HugeIcons.Cancel01, stringResource(R.string.chat_page_clear_selection))
                 }
             }
             // 图标看不出是全选，直接写文字；全部选中时变成取消全选
@@ -107,7 +107,7 @@ internal fun ChatSelectionToolbar(
                 }
             ) {
                 FilledIconButton(onClick = onConfirm) {
-                    Icon(HugeIcons.Tick01, null)
+                    Icon(HugeIcons.Tick01, stringResource(R.string.confirm))
                 }
             }
         }

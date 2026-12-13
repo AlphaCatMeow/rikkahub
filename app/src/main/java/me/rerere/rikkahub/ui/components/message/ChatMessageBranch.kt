@@ -3,7 +3,6 @@ package me.rerere.rikkahub.ui.components.message
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +21,8 @@ import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.ArrowLeft01
 import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.rikkahub.data.model.MessageNode
+import androidx.compose.ui.res.stringResource
+import me.rerere.rikkahub.R
 
 @Composable
 fun ChatMessageBranchSelector(
@@ -32,14 +33,13 @@ fun ChatMessageBranchSelector(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (node.messages.size > 1) {
             val actionColor = MaterialTheme.colorScheme.onSurfaceVariant
 
             Icon(
                 imageVector = HugeIcons.ArrowLeft01,
-                contentDescription = "Prev",
+                contentDescription = stringResource(R.string.common_previous),
                 modifier = Modifier
                     .clip(CircleShape)
                     .alpha(if (node.selectIndex == 0) 0.5f else 1f)
@@ -56,7 +56,8 @@ fun ChatMessageBranchSelector(
                             }
                         }
                     )
-                    .padding(8.dp)
+                    // 图标 16dp，四周 16dp 内边距凑够 48dp 可点区域
+                    .padding(16.dp)
                     .size(16.dp),
                 tint = actionColor
             )
@@ -69,7 +70,7 @@ fun ChatMessageBranchSelector(
 
             Icon(
                 imageVector = HugeIcons.ArrowRight01,
-                contentDescription = "Next",
+                contentDescription = stringResource(R.string.common_next),
                 modifier = Modifier
                     .clip(CircleShape)
                     .alpha(if (node.selectIndex == node.messages.lastIndex) 0.5f else 1f)
@@ -86,7 +87,8 @@ fun ChatMessageBranchSelector(
                             }
                         }
                     )
-                    .padding(8.dp)
+                    // 图标 16dp，四周 16dp 内边距凑够 48dp 可点区域
+                    .padding(16.dp)
                     .size(16.dp),
                 tint = actionColor
             )

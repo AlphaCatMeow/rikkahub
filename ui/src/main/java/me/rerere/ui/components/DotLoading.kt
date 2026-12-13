@@ -11,13 +11,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.rerere.ui.hooks.rememberReducedMotion
 
 @Preview
 @Composable
@@ -27,16 +27,21 @@ fun DotLoading(
     animationDuration: Int = 600,
     size: Dp = 16.dp,
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "dot_loading")
-    val alpha by infiniteTransition.animateFloat(
-        initialValue = 0.3f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = animationDuration),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dot_alpha"
-    )
+    // 系统关掉动画时圆点不闪烁，保持完全不透明
+    val alpha = if (rememberReducedMotion()) {
+        1f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "dot_loading")
+        infiniteTransition.animateFloat(
+            initialValue = 0.3f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = animationDuration),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "dot_alpha"
+        ).value
+    }
 
     Box(
         modifier = Modifier

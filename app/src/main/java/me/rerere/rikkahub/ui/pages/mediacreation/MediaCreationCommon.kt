@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -356,7 +357,7 @@ internal fun RenameSessionDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var title by remember { mutableStateOf(initialTitle) }
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.media_creation_page_rename_session)) },

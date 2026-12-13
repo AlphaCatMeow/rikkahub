@@ -393,7 +393,8 @@ private class ChainOfThoughtScopeImpl(
                     Icon(
                         imageVector = HugeIcons.ArrowRight01,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier
+                            .size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else if (hasContent) {

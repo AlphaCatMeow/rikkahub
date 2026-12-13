@@ -23,12 +23,15 @@ import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.View
 import me.rerere.hugeicons.stroke.ViewOff
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.sync.webdav.WebDavBackupItem
 import me.rerere.rikkahub.data.datastore.WebDavConfig
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.pages.backup.BackupVM
 import me.rerere.rikkahub.ui.pages.backup.components.BackupFileInfo
 import me.rerere.rikkahub.ui.pages.backup.components.BackupFilesSheet
+import me.rerere.rikkahub.ui.pages.backup.components.DeleteRemoteBackupConfirmDialog
+import me.rerere.rikkahub.ui.pages.backup.components.RestoreBackupConfirmDialog
 import me.rerere.rikkahub.ui.pages.backup.components.RemoteBackupLayout
 import me.rerere.rikkahub.ui.pages.backup.components.RemoteBackupStatus
 import me.rerere.rikkahub.ui.pages.backup.components.backupContentItem
@@ -47,9 +50,58 @@ fun WebDavTab(
     var showBackupFiles by remember { mutableStateOf(false) }
     var restoringItemId by remember { mutableStateOf<String?>(null) }
     var isBackingUp by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<WebDavBackupItem?>(null) }
+    var pendingDelete by remember { mutableStateOf<WebDavBackupItem?>(null) }
 
     fun updateWebDavConfig(newConfig: WebDavConfig) {
         vm.updateSettings { it.copy(webDavConfig = newConfig) }
+    }
+
+    fun deleteBackup(item: WebDavBackupItem) {
+        scope.launch {
+            runCatching {
+                vm.deleteWebDavBackupFile(item)
+                toaster.show(
+                    context.getString(R.string.backup_page_delete_success),
+                    type = ToastType.Success
+                )
+                vm.loadBackupFileItems()
+            }.onFailure { err ->
+                err.printStackTrace()
+                toaster.show(
+                    context.getString(
+                        R.string.backup_page_delete_failed,
+                        err.message ?: ""
+                    ),
+                    type = ToastType.Error
+                )
+            }
+        }
+    }
+
+    fun restoreBackup(item: WebDavBackupItem) {
+        scope.launch {
+            restoringItemId = item.displayName
+            runCatching {
+                vm.restore(item = item)
+                toaster.show(
+                    context.getString(R.string.backup_page_restore_success),
+                    type = ToastType.Success
+                )
+                showBackupFiles = false
+                onShowRestartDialog()
+            }.onFailure { err ->
+                err.printStackTrace()
+                toaster.show(
+                    context.getString(
+                        R.string.backup_page_restore_failed,
+                        err.message ?: ""
+                    ),
+                    type = ToastType.Error
+                )
+            }
+            restoringItemId = null
+        }
     }
 
     RemoteBackupLayout(
@@ -142,7 +194,7 @@ fun WebDavTab(
                             HugeIcons.View
                         }
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                            Icon(imageVector = image, contentDescription = null)
+                            Icon(imageVector = image, contentDescription = stringResource(if (passwordVisible) R.string.common_hide_password else R.string.common_show_password))
                         }
                     },
                     singleLine = true
@@ -180,52 +232,30 @@ fun WebDavTab(
             state = backupItemsState,
             restoringName = restoringItemId,
             info = { BackupFileInfo(name = it.displayName, size = it.size, lastModified = it.lastModified) },
-            onDelete = { item ->
-                scope.launch {
-                    runCatching {
-                        vm.deleteWebDavBackupFile(item)
-                        toaster.show(
-                            context.getString(R.string.backup_page_delete_success),
-                            type = ToastType.Success
-                        )
-                        vm.loadBackupFileItems()
-                    }.onFailure { err ->
-                        err.printStackTrace()
-                        toaster.show(
-                            context.getString(
-                                R.string.backup_page_delete_failed,
-                                err.message ?: ""
-                            ),
-                            type = ToastType.Error
-                        )
-                    }
-                }
-            },
-            onRestore = { item ->
-                scope.launch {
-                    restoringItemId = item.displayName
-                    runCatching {
-                        vm.restore(item = item)
-                        toaster.show(
-                            context.getString(R.string.backup_page_restore_success),
-                            type = ToastType.Success
-                        )
-                        showBackupFiles = false
-                        onShowRestartDialog()
-                    }.onFailure { err ->
-                        err.printStackTrace()
-                        toaster.show(
-                            context.getString(
-                                R.string.backup_page_restore_failed,
-                                err.message ?: ""
-                            ),
-                            type = ToastType.Error
-                        )
-                    }
-                    restoringItemId = null
-                }
-            },
+            onDelete = { pendingDelete = it },
+            onRestore = { pendingRestore = it },
             onDismiss = { showBackupFiles = false },
+        )
+    }
+
+    pendingRestore?.let { item ->
+        RestoreBackupConfirmDialog(
+            onConfirm = {
+                pendingRestore = null
+                restoreBackup(item)
+            },
+            onDismiss = { pendingRestore = null },
+        )
+    }
+
+    pendingDelete?.let { item ->
+        DeleteRemoteBackupConfirmDialog(
+            fileName = item.displayName,
+            onConfirm = {
+                pendingDelete = null
+                deleteBackup(item)
+            },
+            onDismiss = { pendingDelete = null },
         )
     }
 }

@@ -259,7 +259,7 @@ private fun ModeInjectionTab(
                 .offset(y = -ScreenOffset),
             leadingContent = {
                 IconButton(onClick = { importer.importFromFile() }) {
-                    Icon(HugeIcons.FileImport, null)
+                    Icon(HugeIcons.FileImport, stringResource(R.string.common_import))
                 }
             },
         ) {
@@ -268,7 +268,10 @@ private fun ModeInjectionTab(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(HugeIcons.Add01, null)
+                    Icon(
+                        HugeIcons.Add01,
+                        if (expanded) null else stringResource(R.string.prompt_page_add_mode_injection)
+                    )
                     AnimatedVisibility(expanded) {
                         Row {
                             Spacer(modifier = Modifier.size(8.dp))
@@ -419,7 +422,7 @@ private fun ModeInjectionEditSheet(
                     onDismiss()
                 }
             }) {
-                Icon(HugeIcons.ArrowDown01, null)
+                Icon(HugeIcons.ArrowDown01, stringResource(R.string.common_close))
             }
         }
     ) {
@@ -664,7 +667,7 @@ private fun LorebookTab(
                 .offset(y = -ScreenOffset),
             leadingContent = {
                 IconButton(onClick = { importer.importFromFile() }) {
-                    Icon(HugeIcons.FileImport, null)
+                    Icon(HugeIcons.FileImport, stringResource(R.string.common_import))
                 }
             },
         ) {
@@ -673,7 +676,10 @@ private fun LorebookTab(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(HugeIcons.Add01, null)
+                    Icon(
+                        HugeIcons.Add01,
+                        if (expanded) null else stringResource(R.string.prompt_page_add_lorebook)
+                    )
                     AnimatedVisibility(expanded) {
                         Row {
                             Spacer(modifier = Modifier.size(8.dp))
@@ -843,7 +849,7 @@ private fun LorebookEditSheet(
                     onDismiss()
                 }
             }) {
-                Icon(HugeIcons.ArrowDown01, null)
+                Icon(HugeIcons.ArrowDown01, stringResource(R.string.common_close))
             }
         }
     ) {
@@ -970,6 +976,9 @@ private fun RegexInjectionEntryCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    val entryName = entry.name.ifEmpty { stringResource(R.string.prompt_page_unnamed_entry) }
+
     Surface(
         onClick = onEdit,
         modifier = modifier.fillMaxWidth(),
@@ -988,7 +997,7 @@ private fun RegexInjectionEntryCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = entry.name.ifEmpty { stringResource(R.string.prompt_page_unnamed_entry) },
+                    text = entryName,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1014,11 +1023,25 @@ private fun RegexInjectionEntryCard(
                         text = stringResource(R.string.prompt_page_delete),
                         icon = HugeIcons.Delete01,
                         destructive = true,
-                        onClick = onDelete,
+                        onClick = { showDeleteDialog = true },
                     ),
                 )
             )
         }
+    }
+
+    RikkaConfirmDialog(
+        show = showDeleteDialog,
+        title = stringResource(R.string.confirm_delete),
+        confirmText = stringResource(R.string.delete),
+        dismissText = stringResource(R.string.cancel),
+        onConfirm = {
+            showDeleteDialog = false
+            onDelete()
+        },
+        onDismiss = { showDeleteDialog = false },
+    ) {
+        Text(stringResource(R.string.common_delete_confirm_message, entryName))
     }
 }
 
@@ -1030,7 +1053,7 @@ private fun RegexInjectionEditDialog(
     onConfirm: () -> Unit,
     onEdit: (PromptInjection.RegexInjection) -> Unit
 ) {
-    var newKeyword by remember { mutableStateOf("") }
+    var newKeyword by rememberSaveable { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1098,19 +1121,19 @@ private fun RegexInjectionEditDialog(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     entry.keywords.forEach { keyword ->
+                        // 整个标签（48dp 可点高度）点一下就删掉关键词，右侧的叉只作提示
                         InputChip(
                             selected = false,
-                            onClick = {},
+                            onClick = {
+                                onEdit(entry.copy(keywords = entry.keywords - keyword))
+                            },
                             label = { Text(keyword) },
                             trailingIcon = {
-                                IconButton(
-                                    onClick = {
-                                        onEdit(entry.copy(keywords = entry.keywords - keyword))
-                                    },
-                                    modifier = Modifier.size(16.dp)
-                                ) {
-                                    Icon(HugeIcons.Cancel01, null, modifier = Modifier.size(12.dp))
-                                }
+                                Icon(
+                                    HugeIcons.Cancel01,
+                                    contentDescription = stringResource(R.string.delete),
+                                    modifier = Modifier.size(12.dp),
+                                )
                             }
                         )
                     }

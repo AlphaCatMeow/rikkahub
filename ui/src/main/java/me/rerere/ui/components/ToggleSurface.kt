@@ -20,7 +20,9 @@ fun ToggleSurface(
 ) {
     val contentColor =
         if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    // 用带 selected 的 Surface，开启状态除了颜色也会报给无障碍服务
     Surface(
+        selected = checked,
         onClick = onClick,
         color = Color.Transparent,
         contentColor = contentColor,

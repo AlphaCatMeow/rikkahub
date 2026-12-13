@@ -69,7 +69,7 @@ fun QuickMessagesPage(vm: QuickMessagesVM = koinViewModel()) {
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(HugeIcons.Add01, contentDescription = null)
+                Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.add))
             }
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

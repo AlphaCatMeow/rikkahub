@@ -25,6 +25,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import java.io.File
 import kotlin.time.Duration.Companion.days
+import me.rerere.rikkahub.R
 
 private const val TAG = "OcrTransformer"
 
@@ -62,7 +63,7 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
 
         return withContext(Dispatchers.IO) {
             try {
-                ctx.processingStatus.value = "正在识别图片..."
+                ctx.processingStatus.value = ctx.context.getString(R.string.ocr_transformer_recognizing_images)
                 messages.map { message ->
                     message.copy(
                         parts = message.parts.map { part ->

@@ -39,7 +39,15 @@ fun List<ProviderSetting>.findModelById(uuid: Uuid): Model? {
  * 已持久化的会话有自己的配置快照，应改用 [me.rerere.rikkahub.data.model.getChatModelOf]。
  */
 fun Settings.getCurrentChatModel(): Model? {
-    return findModelById(this.getCurrentAssistant().chatModelId ?: this.chatModelId)
+    return getChatModelOfAssistant(this.getCurrentAssistant())
+}
+
+/**
+ * 助手的聊天模型：助手没有单独指定，或指定的模型已被删除时，退回全局聊天模型。
+ * 只影响解析结果，不改写助手上保存的选择。
+ */
+fun Settings.getChatModelOfAssistant(assistant: Assistant): Model? {
+    return findModelById(assistant.chatModelId, fallback = this.chatModelId)
 }
 
 /**

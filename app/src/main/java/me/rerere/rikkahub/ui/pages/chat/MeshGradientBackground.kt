@@ -11,13 +11,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import me.rerere.rikkahub.ui.theme.LocalDarkMode
+import me.rerere.ui.hooks.rememberReducedMotion
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -37,17 +41,19 @@ fun MeshGradientBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val transition = rememberInfiniteTransition(label = "aurora")
+    // 系统关掉动画时光斑不漂移，停在相位 0 的静止画面
+    val reducedMotion = rememberReducedMotion()
+    val transition = if (reducedMotion) null else rememberInfiniteTransition(label = "aurora")
 
     // 每个光斑一个相位(0..2π),不同时长 → 错落漂移,避免整齐划一
     // 增加 loops 参数，按需放大目标值和总动画时长
     @Composable
-    fun phase(durationMillis: Int, loops: Int, label: String) = transition.animateFloat(
+    fun phase(durationMillis: Int, loops: Int, label: String): State<Float> = transition?.animateFloat(
         initialValue = 0f,
         targetValue = (2 * PI * loops).toFloat(),
         animationSpec = infiniteRepeatable(tween(durationMillis * loops, easing = LinearEasing)),
         label = label,
-    )
+    ) ?: remember { mutableFloatStateOf(0f) }
     // 针对各自身上的乘数，传入消除小数所需的最小公倍数圈数
     val p1 by phase(5_500, loops = 20, "p1") // 1.15 对应 20 圈 (总长 110秒)
     val p2 by phase(7_000, loops = 1,  "p2") // 1.0  对应 1 圈

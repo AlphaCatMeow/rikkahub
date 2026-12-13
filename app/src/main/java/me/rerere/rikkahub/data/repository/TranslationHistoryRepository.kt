@@ -35,5 +35,8 @@ class TranslationHistoryRepository(
 
     suspend fun deleteById(id: String) = dao.deleteById(id)
 
+    /** 撤销删除：按原来的 id 和时间写回 */
+    suspend fun restore(entity: TranslationHistoryEntity) = dao.insert(entity)
+
     suspend fun deleteAll() = dao.deleteAll()
 }

@@ -18,6 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -30,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -46,7 +50,10 @@ import me.rerere.ai.ui.UIMessagePart
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Connect
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.service.ChatErrorClassifier
 import me.rerere.rikkahub.ui.components.ai.ModelSelector
+import me.rerere.rikkahub.ui.components.ui.ErrorDetails
+import me.rerere.rikkahub.ui.components.ui.descriptionRes
 import me.rerere.rikkahub.ui.theme.extendColors
 import me.rerere.rikkahub.utils.UiState
 import org.koin.compose.koinInject
@@ -60,8 +67,15 @@ fun ProviderConnectionTester(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    IconButton(onClick = { showTestDialog = true }) {
-        Icon(HugeIcons.Connect, null)
+    val testConnectionLabel = stringResource(R.string.setting_provider_page_test_connection)
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(testConnectionLabel) } },
+        state = rememberTooltipState(),
+    ) {
+        IconButton(onClick = { showTestDialog = true }) {
+            Icon(HugeIcons.Connect, contentDescription = testConnectionLabel)
+        }
     }
 
     if (showTestDialog) {
@@ -274,7 +288,7 @@ private fun TestResultItem(
                 }
             }
             is UiState.Error -> Text(
-                text = state.error.message ?: "Error",
+                text = state.error.humanDescription(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.extendColors.red6,
                 maxLines = 2,
@@ -288,9 +302,6 @@ private fun TestResultItem(
 
     if (showErrorSheet && state is UiState.Error) {
         val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
-        val stackTrace = remember(state.error) {
-            state.error.stackTraceToString()
-        }
         ModalBottomSheet(
             onDismissRequest = { showErrorSheet = false },
             sheetState = sheetState,
@@ -308,16 +319,25 @@ private fun TestResultItem(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = state.error.message ?: "Error",
+                    text = state.error.humanDescription(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.extendColors.red6
                 )
-                Text(
-                    text = stackTrace,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                // 只给原始信息，不显示堆栈
+                ErrorDetails(
+                    message = state.error.message?.takeIf { it.isNotBlank() } ?: state.error.javaClass.simpleName,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
     }
+}
+
+/** 能识别的错误给一句说明，识别不了时用原始信息 */
+@Composable
+private fun Throwable.humanDescription(): String {
+    val kind = remember(this) { ChatErrorClassifier.classify(this) }
+    return kind.descriptionRes()?.let { stringResource(it) }
+        ?: message?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.setting_provider_page_test_failed)
 }

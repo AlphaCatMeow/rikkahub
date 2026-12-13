@@ -107,7 +107,7 @@ internal fun BoxScope.MessageJumper(
             ) {
                 Icon(
                     imageVector = HugeIcons.ArrowUpDouble,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.chat_page_scroll_to_top),
                     modifier = Modifier
                         .padding(4.dp)
                 )
@@ -130,7 +130,7 @@ internal fun BoxScope.MessageJumper(
             ) {
                 Icon(
                     imageVector = HugeIcons.ArrowUp01,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.chat_page_scroll_up),
                     modifier = Modifier
                         .padding(4.dp)
                 )
@@ -148,7 +148,7 @@ internal fun BoxScope.MessageJumper(
             ) {
                 Icon(
                     imageVector = HugeIcons.ArrowDown01,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.chat_page_scroll_down),
                     modifier = Modifier
                         .padding(4.dp)
                 )

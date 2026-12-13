@@ -3,6 +3,7 @@ package me.rerere.rikkahub.ui.pages.chat
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +19,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,16 +42,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import me.rerere.ai.provider.ModelType
+import me.rerere.hugeicons.stroke.Edit03
+import me.rerere.rikkahub.ui.components.ai.ModelListSheet
+import me.rerere.rikkahub.ui.components.ai.rememberModelListState
+import me.rerere.rikkahub.utils.isAllowedFileType
 import me.rerere.ui.components.RikkaConfirmDialog
 import me.rerere.ui.toast.ToastType
 import dev.chrisbanes.haze.HazeState
@@ -61,6 +70,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
+import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Delete01
@@ -137,21 +147,45 @@ fun ChatPage(id: Uuid, text: String?, files: List<Uri>, nodeId: Uuid? = null) {
     val inputState = vm.inputState
 
     // 初始化输入状态（处理传入的 files 和 text 参数）
+    val initToaster = LocalToaster.current
+    val initResources = LocalContext.current.resources
     LaunchedEffect(files, text) {
         if (files.isNotEmpty()) {
-            val localFiles = filesManager.createChatFilesByContents(files)
-            val contentTypes = files.mapNotNull { file ->
-                filesManager.getFileMimeType(file)
-            }
-            val parts = buildList {
-                localFiles.forEachIndexed { index, file ->
-                    val type = contentTypes.getOrNull(index)
-                    if (type?.startsWith("image/") == true) {
-                        add(UIMessagePart.Image(url = file.toString()))
-                    } else if (type?.startsWith("video/") == true) {
-                        add(UIMessagePart.Video(url = file.toString()))
-                    } else if (type?.startsWith("audio/") == true) {
-                        add(UIMessagePart.Audio(url = file.toString()))
+            // 逐个处理，每个文件的类型和它自己的副本对应；文档按附件选择器的规则过滤
+            val parts = withContext(Dispatchers.IO) {
+                files.mapNotNull { file ->
+                    val type = filesManager.getFileMimeType(file)
+                    val fileName = filesManager.getFileNameFromUri(file) ?: file.lastPathSegment ?: "file"
+                    val isMedia = type != null &&
+                        (type.startsWith("image/") || type.startsWith("video/") || type.startsWith("audio/"))
+                    if (!isMedia && !isAllowedFileType(fileName, type ?: "")) {
+                        withContext(Dispatchers.Main) {
+                            initToaster.show(
+                                initResources.getString(R.string.chat_input_unsupported_file_type, fileName),
+                                type = ToastType.Error
+                            )
+                        }
+                        return@mapNotNull null
+                    }
+                    val localFile = filesManager.createChatFilesByContents(listOf(file)).firstOrNull()
+                        ?: run {
+                            withContext(Dispatchers.Main) {
+                                initToaster.show(
+                                    initResources.getString(R.string.chat_input_file_read_failed, fileName),
+                                    type = ToastType.Error
+                                )
+                            }
+                            return@mapNotNull null
+                        }
+                    when {
+                        type?.startsWith("image/") == true -> UIMessagePart.Image(url = localFile.toString())
+                        type?.startsWith("video/") == true -> UIMessagePart.Video(url = localFile.toString())
+                        type?.startsWith("audio/") == true -> UIMessagePart.Audio(url = localFile.toString())
+                        else -> UIMessagePart.Document(
+                            url = localFile.toString(),
+                            fileName = fileName,
+                            mime = type ?: "text/plain"
+                        )
                     }
                 }
             }
@@ -227,6 +261,7 @@ private fun ChatPageContent(
     var previewMode by rememberSaveable { mutableStateOf(false) }
     val selectionState = rememberChatSelectionState()
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var messageToDelete by remember { mutableStateOf<UIMessage?>(null) }
     val hazeState = rememberHazeState()
     var showFilesSheet by remember { mutableStateOf(false) }
     val attachmentPickerActions = rememberChatAttachmentPickerActions(
@@ -256,6 +291,22 @@ private fun ChatPageContent(
         derivedStateOf {
             if (previewMode) previewListState.canScrollBackward else chatListState.canScrollBackward
         }
+    }
+
+    // 只发送不让模型回复：长按发送按钮，或输入框“+”面板里的同名入口
+    fun sendWithoutReply() {
+        if (inputState.isEditing()) {
+            vm.handleMessageEdit(
+                parts = inputState.getContents(),
+                messageId = inputState.editingMessage!!,
+            )
+        } else {
+            vm.handleMessageSend(content = inputState.getContents(), answer = false)
+            scope.launch {
+                chatListState.requestScrollToItem(conversation.currentMessages.size + 5)
+            }
+        }
+        inputState.clearInput()
     }
 
     TTSAutoPlay(vm = vm, setting = setting, conversation = conversation)
@@ -297,7 +348,8 @@ private fun ChatPageContent(
                     },
                     onUpdateTitle = {
                         vm.updateTitle(it)
-                    }
+                    },
+                    onUpdateChatModel = vm::setChatModel,
                 )
             },
             bottomBar = {
@@ -358,20 +410,7 @@ private fun ChatPageContent(
                         }
                         inputState.clearInput()
                     },
-                    onLongSendClick = {
-                        if (inputState.isEditing()) {
-                            vm.handleMessageEdit(
-                                parts = inputState.getContents(),
-                                messageId = inputState.editingMessage!!,
-                            )
-                        } else {
-                            vm.handleMessageSend(content = inputState.getContents(), answer = false)
-                            scope.launch {
-                                chatListState.requestScrollToItem(conversation.currentMessages.size + 5)
-                            }
-                        }
-                        inputState.clearInput()
-                    },
+                    onLongSendClick = { sendWithoutReply() },
                     onUpdateChatModel = vm::setChatModel,
                     onUpdateAssistant = vm::updateAssistant,
                     onMoreClick = {
@@ -397,12 +436,18 @@ private fun ChatPageContent(
                     errors = errors,
                     onDismissError = onDismissError,
                     onClearAllErrors = onClearAllErrors,
+                    onRetryError = { vm.retryError(it) },
+                    onOpenProviderSettings = {
+                        val providerId = vm.currentProviderId()
+                        navController.navigate(
+                            if (providerId != null) Screen.SettingProviderDetail(providerId) else Screen.SettingProvider
+                        )
+                    },
                     onRegenerate = {
                         vm.regenerateAtMessage(it)
                     },
                     onEdit = {
-                        inputState.editingMessage = it.id
-                        inputState.setContents(it.parts)
+                        inputState.startEditing(it.id, it.parts)
                     },
                     onForkMessage = {
                         scope.launch {
@@ -414,7 +459,7 @@ private fun ChatPageContent(
                         if (loadingJob != null) {
                             vm.showDeleteBlockedWhileGeneratingError()
                         } else {
-                            vm.deleteMessage(it)
+                            messageToDelete = it
                         }
                     },
                     onUpdateMessage = { newNode ->
@@ -475,6 +520,27 @@ private fun ChatPageContent(
             text = { Text(stringResource(R.string.chat_page_delete_conversation_confirm)) },
         )
 
+        RikkaConfirmDialog(
+            show = messageToDelete != null,
+            title = stringResource(R.string.confirm_delete),
+            confirmText = stringResource(R.string.delete),
+            dismissText = stringResource(R.string.cancel),
+            onConfirm = {
+                val message = messageToDelete
+                messageToDelete = null
+                if (message != null) {
+                    // 确认框打开期间可能又开始生成，删除前再检查一次
+                    if (loadingJob != null) {
+                        vm.showDeleteBlockedWhileGeneratingError()
+                    } else {
+                        vm.deleteMessage(message)
+                    }
+                }
+            },
+            onDismiss = { messageToDelete = null },
+            text = { Text(stringResource(R.string.chat_page_delete_message_confirm)) },
+        )
+
         if (showFilesSheet) {
             ChatFilesPickerSheet(
                 inputState = inputState,
@@ -485,6 +551,7 @@ private fun ChatPageContent(
                 vm = vm,
                 attachmentPickerActions = attachmentPickerActions,
                 onStartVoiceMode = onStartVoiceMode,
+                onSendWithoutReply = { sendWithoutReply() },
                 onDismiss = { showFilesSheet = false },
             )
         }
@@ -501,6 +568,7 @@ private fun ChatFilesPickerSheet(
     vm: ChatVM,
     attachmentPickerActions: ChatAttachmentPickerActions,
     onStartVoiceMode: () -> Unit,
+    onSendWithoutReply: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val voiceState by vm.voiceSession.state.collectAsStateWithLifecycle()
@@ -548,6 +616,15 @@ private fun ChatFilesPickerSheet(
             onPickAudio = attachmentPickerActions.onPickAudio,
             onPickFile = attachmentPickerActions.onPickFile,
             onSketch = attachmentPickerActions.onSketch,
+            // 输入框有内容且不在编辑消息时才提供
+            onSendWithoutReply = if (!inputState.isEmpty() && !inputState.isEditing()) {
+                {
+                    dismissAll()
+                    focusManager.clearFocus(force = true)
+                    keyboardController?.hide()
+                    onSendWithoutReply()
+                }
+            } else null,
             onStartVoiceMode = if (
                 setting.getSelectedASRProvider()?.supportsServerVadVoiceMode == true &&
                 voiceState.phase == VoicePhase.Off
@@ -577,12 +654,27 @@ private fun TopBar(
     onShowOverview: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
-    onUpdateTitle: (String) -> Unit
+    onUpdateTitle: (String) -> Unit,
+    onUpdateChatModel: (Model) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val toaster = LocalToaster.current
     val titleState = useEditState<String> {
         onUpdateTitle(it)
+    }
+    // 没有可用的对话模型时，点标题区直接打开模型选择
+    val modelListState = rememberModelListState(
+        modelId = chatModel?.id,
+        providers = settings.providers,
+        type = ModelType.CHAT,
+    )
+    val editTitleWarning = stringResource(R.string.chat_page_edit_title_warning)
+    fun editTitle() {
+        if (conversation.messageNodes.isNotEmpty()) {
+            titleState.open(conversation.title)
+        } else {
+            toaster.show(editTitleWarning, type = ToastType.Warning)
+        }
     }
 
     TopAppBar(
@@ -600,25 +692,29 @@ private fun TopBar(
                             onOpenDrawer()
                         }
                     ) {
-                        Icon(HugeIcons.Menu03, "Messages")
+                        Icon(HugeIcons.Menu03, stringResource(R.string.chat_page_open_drawer))
                     }
                 }
             }
         },
         title = {
-            val editTitleWarning = stringResource(R.string.chat_page_edit_title_warning)
+            val provider = chatModel?.findProvider(providers = settings.providers, checkOverwrite = false)
+            val hasModel = chatModel != null && provider != null
             Surface(
-                onClick = {
-                    if (conversation.messageNodes.isNotEmpty()) {
-                        titleState.open(conversation.title)
-                    } else {
-                        toaster.show(editTitleWarning, type = ToastType.Warning)
-                    }
-                },
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(
+                            if (hasModel) R.string.chat_page_edit_title else R.string.model_list_select_model
+                        ),
+                    ) {
+                        if (hasModel) editTitle() else modelListState.open()
+                    },
                 color = Color.Transparent,
             ) {
                 Column {
-                    val provider = chatModel?.findProvider(providers = settings.providers, checkOverwrite = false)
                     Text(
                         text = conversation.title.ifBlank { stringResource(R.string.chat_page_new_chat) },
                         maxLines = 1,
@@ -630,10 +726,17 @@ private fun TopBar(
                             text = "${assistant.name.ifBlank { stringResource(R.string.assistant_page_default_assistant) }} / ${chatModel.displayName} (${provider.name})",
                             overflow = TextOverflow.Ellipsis,
                             maxLines = 1,
-                            color = LocalContentColor.current.copy(0.65f),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 8.sp,
-                            )
+                            // 原来是 8sp + 65% 透明度，太小太淡；改用 labelSmall（11sp）和次要文字色
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.model_list_select_model),
+                            overflow = TextOverflow.Ellipsis,
+                            maxLines = 1,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelSmall,
                         )
                     }
                 }
@@ -651,16 +754,21 @@ private fun TopBar(
                         onNewChat()
                     }
                 ) {
-                    Icon(HugeIcons.MessageAdd01, "New Message")
+                    Icon(HugeIcons.MessageAdd01, stringResource(R.string.chat_page_new_message))
                 }
                 ChatPageMenu(
                     enabled = conversation.messageNodes.isNotEmpty(),
+                    onEditTitle = { editTitle() },
                     onShowOverview = onShowOverview,
                     onExport = onExport,
                     onDelete = onDelete,
                 )
             }
         },
+    )
+    ModelListSheet(
+        state = modelListState,
+        onSelect = onUpdateChatModel,
     )
     titleState.EditStateContent { title, onUpdate ->
         AlertDialog(
@@ -704,6 +812,7 @@ private fun TopBar(
 @Composable
 private fun ChatPageMenu(
     enabled: Boolean,
+    onEditTitle: () -> Unit,
     onShowOverview: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
@@ -746,18 +855,26 @@ private fun ChatPageMenu(
             onDismissRequest = { expanded = false },
         ) {
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2)) {
+                // 点标题也能改名，这里给一个看得见的入口
+                MenuItem(
+                    text = stringResource(R.string.chat_page_edit_title),
+                    icon = HugeIcons.Edit03,
+                    index = 0,
+                    count = 3,
+                    onClick = onEditTitle,
+                )
                 MenuItem(
                     text = stringResource(R.string.chat_page_conversation_map),
                     icon = HugeIcons.LeftToRightListBullet,
-                    index = 0,
-                    count = 2,
+                    index = 1,
+                    count = 3,
                     onClick = onShowOverview,
                 )
                 MenuItem(
                     text = stringResource(R.string.export_title),
                     icon = HugeIcons.Share04,
-                    index = 1,
-                    count = 2,
+                    index = 2,
+                    count = 3,
                     onClick = onExport,
                 )
             }

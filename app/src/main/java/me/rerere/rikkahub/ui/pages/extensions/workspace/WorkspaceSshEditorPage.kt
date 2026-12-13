@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.ui.pages.extensions.workspace
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.annotation.StringRes
@@ -65,6 +66,7 @@ import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.CardGroupIcon
 import me.rerere.rikkahub.ui.components.ui.CardGroupScope
+import me.rerere.rikkahub.ui.components.ui.DiscardChangesDialog
 import me.rerere.rikkahub.ui.components.ui.switchItem
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.theme.CustomColors
@@ -84,6 +86,14 @@ fun WorkspaceSshEditorPage(id: String?) {
     val state by vm.state.collectAsStateWithLifecycle()
     // 测试连接和保存针对开始时的表单快照, 期间锁定表单
     val editable = !state.busy
+    val hasUnsavedChanges by vm.hasUnsavedChanges.collectAsStateWithLifecycle()
+    var showDiscardDialog by remember { mutableStateOf(false) }
+
+    fun requestBack() {
+        if (hasUnsavedChanges) showDiscardDialog = true else navController.popBackStack()
+    }
+
+    BackHandler(enabled = hasUnsavedChanges) { requestBack() }
 
     LaunchedEffect(state.saved) {
         if (state.saved) navController.popBackStack()
@@ -98,7 +108,7 @@ fun WorkspaceSshEditorPage(id: String?) {
         topBar = {
             TopAppBar(
                 title = { Text(if (vm.isNew) stringResource(R.string.workspace_ssh_editor_title_new) else stringResource(R.string.workspace_ssh_editor_title_edit)) },
-                navigationIcon = { BackButton() },
+                navigationIcon = { BackButton(onClick = { requestBack() }) },
                 actions = {
                     IconButton(onClick = vm::save, enabled = !state.busy) {
                         Icon(HugeIcons.Tick02, contentDescription = stringResource(R.string.workspace_ssh_editor_save))
@@ -242,6 +252,15 @@ fun WorkspaceSshEditorPage(id: String?) {
             }
         }
     }
+
+    DiscardChangesDialog(
+        show = showDiscardDialog,
+        onDiscard = {
+            showDiscardDialog = false
+            navController.popBackStack()
+        },
+        onDismiss = { showDiscardDialog = false },
+    )
 
     state.pendingHostKey?.let { pending ->
         HostKeyDialog(
@@ -482,7 +501,7 @@ private fun SecretTextField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         trailingIcon = {
             IconButton(onClick = { visible = !visible }) {
-                Icon(if (visible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = null)
+                Icon(if (visible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = stringResource(if (visible) R.string.common_hide_password else R.string.common_show_password))
             }
         },
     )

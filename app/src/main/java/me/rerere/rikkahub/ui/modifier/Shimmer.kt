@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.ui.modifier
 
+import me.rerere.ui.hooks.rememberReducedMotion
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -43,8 +44,8 @@ fun Modifier.shimmer(
     angle: Float = 20f, // 稍微倾斜的角度
     gradientWidthRatio: Float = 0.5f // 闪光宽度为组件宽度的一半
 ): Modifier = composed { // 使用 composed 以便在 Modifier 内部使用 remember 和 LaunchedEffect 等
-    if (!isLoading) {
-        // 如果不处于加载状态，则不应用任何效果
+    if (!isLoading || rememberReducedMotion()) {
+        // 如果不处于加载状态，则不应用任何效果；系统关掉动画时也不扫光，直接显示内容
         this
     } else {
         // 记住组件的尺寸，以便计算渐变

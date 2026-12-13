@@ -16,13 +16,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
+import androidx.compose.ui.res.stringResource
+import me.rerere.ui.R
 
-val DiffAddedColor = Color(0xFF4CAF50)
-val DiffRemovedColor = Color(0xFFEF5350)
+/**
+ * 增删行的文字颜色。默认值按当前底色深浅取浅色/深色两套，
+ * 在 surfaceContainerLow 和加了 12% 同色底纹的行上都不低于 4.5:1。
+ * app 模块里调用时传 extendColors 里对应的颜色，跟随主题。
+ */
+object DiffViewDefaults {
+    @Composable
+    fun addedColor(): Color = if (isDarkSurface()) Color(0xFF7EE18B) else Color(0xFF006622)
+
+    @Composable
+    fun removedColor(): Color = if (isDarkSurface()) Color(0xFFFBB0A7) else Color(0xFFA1151E)
+
+    @Composable
+    private fun isDarkSurface(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+}
 
 /** unified diff 的增删行数统计 */
 data class DiffStats(val additions: Int, val deletions: Int)
@@ -52,6 +68,8 @@ fun DiffView(
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
     showFileHeader: Boolean = true,
+    addedColor: Color = DiffViewDefaults.addedColor(),
+    removedColor: Color = DiffViewDefaults.removedColor(),
 ) {
     val allLines = remember(diff, showFileHeader) {
         val lines = diff.lines()
@@ -75,11 +93,11 @@ fun DiffView(
             .padding(vertical = 4.dp),
     ) {
         lines.fastForEach { line ->
-            DiffLine(line)
+            DiffLine(line, addedColor = addedColor, removedColor = removedColor)
         }
         if (truncated > 0) {
             Text(
-                text = "… +$truncated lines",
+                text = stringResource(R.string.diff_view_truncated_lines, truncated),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 fontFamily = FontFamily.Monospace,
                 fontSize = 11.sp,
@@ -91,7 +109,7 @@ fun DiffView(
 }
 
 @Composable
-private fun DiffLine(line: String) {
+private fun DiffLine(line: String, addedColor: Color, removedColor: Color) {
     val (textColor, background) = when {
         line.startsWith("+++") || line.startsWith("---") ->
             MaterialTheme.colorScheme.onSurfaceVariant to Color.Transparent
@@ -100,10 +118,10 @@ private fun DiffLine(line: String) {
             MaterialTheme.colorScheme.primary to Color.Transparent
 
         line.startsWith("+") ->
-            DiffAddedColor to DiffAddedColor.copy(alpha = 0.12f)
+            addedColor to addedColor.copy(alpha = 0.12f)
 
         line.startsWith("-") ->
-            DiffRemovedColor to DiffRemovedColor.copy(alpha = 0.12f)
+            removedColor to removedColor.copy(alpha = 0.12f)
 
         else ->
             MaterialTheme.colorScheme.onSurface to Color.Transparent

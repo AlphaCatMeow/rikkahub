@@ -3,9 +3,13 @@ package me.rerere.rikkahub.utils
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.insert
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -29,10 +33,25 @@ operator fun PaddingValues.plus(other: PaddingValues): PaddingValues {
     )
 }
 
-// 用于未开启 autoMirror、但在当前语境下有方向含义的图标
+// 用于未开启 autoMirror、但在当前语境下有方向含义的图标。
+// 注意：HugeIcons 的 ArrowLeft01 / ArrowRight01 等方向箭头在图标库里已经开启 autoMirror，
+// Icon 会自动镜像，再套这个修饰符会翻两次、方向反而错。用之前先确认图标本身没有自动镜像
 @Composable
 fun Modifier.mirrorForRtl(): Modifier =
     if (LocalLayoutDirection.current == LayoutDirection.Rtl) scale(scaleX = -1f, scaleY = 1f) else this
+
+/** 设置、表单类页面内容的最大宽度，宽屏上一行字不至于拉得过长 */
+val ReadableContentMaxWidth = 840.dp
+
+/**
+ * 把页面内容限制在 [ReadableContentMaxWidth] 内并水平居中，窄屏上和 fillMaxWidth 一样。
+ * 加在 Scaffold 内容区的容器上：顶栏和 Scaffold 背景不受影响，仍然铺满整个窗口。
+ */
+fun Modifier.readableContentWidth(): Modifier = this
+    .fillMaxWidth()
+    .wrapContentWidth(Alignment.CenterHorizontally)
+    .widthIn(max = ReadableContentMaxWidth)
+    .fillMaxWidth()
 
 fun Color.toCssHex(): String {
     val alpha = (alpha * 255).toInt()

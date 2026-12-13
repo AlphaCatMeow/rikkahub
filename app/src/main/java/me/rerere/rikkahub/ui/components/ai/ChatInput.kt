@@ -1,5 +1,7 @@
 package me.rerere.rikkahub.ui.components.ai
 
+import android.content.res.Configuration
+import android.view.KeyCharacterMap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -7,7 +9,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.content.MediaType
 import androidx.compose.foundation.content.ReceiveContentListener
 import androidx.compose.foundation.content.consume
@@ -67,6 +68,13 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -95,6 +103,7 @@ import me.rerere.hugeicons.stroke.ComputerTerminal01
 import me.rerere.hugeicons.stroke.Fullscreen
 import me.rerere.hugeicons.stroke.Zap
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.ui.components.ui.TouchTargetBox
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.getQuickMessagesOfAssistant
 import me.rerere.rikkahub.data.files.FilesManager
@@ -277,6 +286,8 @@ fun ChatInput(
                         assistant = assistant,
                         completionProviders = completionProviders,
                         onSendMessage = { sendMessage() },
+                        // 实体键盘回车：和发送按钮一致（生成中有内容时照常发送/排队），但不收起焦点，方便继续打字
+                        onHardwareEnterSend = { onSendClick() },
                     )
 
                     Row(
@@ -406,17 +417,15 @@ private fun SendButton(
         empty -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
         else -> MaterialTheme.colorScheme.onPrimary
     }
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(30.dp)
-            .testTag("chat_send_button")
-            .clip(CircleShape)
-            .combinedClickable(
-                enabled = showStop || !empty,
-                onClick = onClick,
-                onLongClick = onLongClick,
-            )
+    // 外观 30dp 圆形，可点区域 48dp
+    TouchTargetBox(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        // 长按是“只发送、不让模型回复”，读屏会读出这个操作；“+”面板里也有同名入口
+        onLongClickLabel = if (showStop) null else stringResource(R.string.chat_input_send_without_reply),
+        enabled = showStop || !empty,
+        visualSize = 30.dp,
+        modifier = modifier.testTag("chat_send_button"),
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -461,18 +470,12 @@ private fun ActionIconButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Surface(
+    // 外观 30dp，可点区域 48dp
+    TouchTargetBox(
         onClick = onClick,
-        modifier = Modifier.size(30.dp),
-        shape = CircleShape,
-        tonalElevation = 0.dp,
-        color = Color.Transparent,
+        visualSize = 30.dp,
     ) {
-        Box(
-            modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center
-        ) {
-            content()
-        }
+        content()
     }
 }
 
@@ -482,8 +485,11 @@ private fun TextInputRow(
     assistant: Assistant,
     completionProviders: List<ChatCompletionProvider>,
     onSendMessage: () -> Unit,
+    onHardwareEnterSend: () -> Unit,
 ) {
     val settings = LocalSettings.current
+    // 接了实体键盘时：开启“按 Enter 发送”后 Enter 发送、Shift+Enter 换行；软键盘的回车仍按原逻辑处理
+    val hasHardwareKeyboard = LocalConfiguration.current.keyboard != Configuration.KEYBOARD_NOKEYS
     val filesManager: FilesManager = koinInject()
     val quickMessages = remember(settings.quickMessages, assistant.quickMessageIds) {
         settings.getQuickMessagesOfAssistant(assistant)
@@ -617,6 +623,19 @@ private fun TextInputRow(
                 .fillMaxWidth()
                 .testTag("chat_input")
                 .contentReceiver(receiveContentListener)
+                .onPreviewKeyEvent { event ->
+                    if (!hasHardwareKeyboard || !settings.displaySetting.sendOnEnter) return@onPreviewKeyEvent false
+                    if (event.key != Key.Enter && event.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+                    // 软键盘发来的回车键事件走虚拟键盘设备，保持换行
+                    if (event.nativeKeyEvent.deviceId == KeyCharacterMap.VIRTUAL_KEYBOARD) return@onPreviewKeyEvent false
+                    if (event.isShiftPressed) return@onPreviewKeyEvent false
+                    // 输入法还在组字时把回车交给输入法
+                    if (state.textContent.composition != null) return@onPreviewKeyEvent false
+                    if (event.type == KeyEventType.KeyDown && !state.isEmpty()) {
+                        onHardwareEnterSend()
+                    }
+                    true
+                }
                 .onFocusChanged {
                     isFocused = it.isFocused
                 },
@@ -650,7 +669,7 @@ private fun TextInputRow(
                             onClick = {
                                 isFullScreen = !isFullScreen
                             }) {
-                            Icon(HugeIcons.Fullscreen, null)
+                            Icon(HugeIcons.Fullscreen, stringResource(R.string.chat_input_fullscreen))
                         }
                     }
                 }
@@ -769,7 +788,7 @@ private fun QuickMessageButton(
         onClick = {
             expanded = !expanded
         }) {
-        Icon(HugeIcons.Zap, null)
+        Icon(HugeIcons.Zap, stringResource(R.string.chat_input_quick_messages))
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },

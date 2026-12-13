@@ -10,6 +10,7 @@ import me.rerere.rikkahub.data.ai.tools.ChatToolFactory
 import me.rerere.rikkahub.data.ai.tools.local.LocalTools
 import me.rerere.rikkahub.data.event.AppEventBus
 import me.rerere.rikkahub.service.BackgroundShellManager
+import me.rerere.rikkahub.service.ChatDraftStore
 import me.rerere.rikkahub.service.ChatFloatingTracker
 import me.rerere.rikkahub.service.ChatNotificationManager
 import me.rerere.rikkahub.service.ChatService
@@ -30,6 +31,11 @@ val appModule = module {
 
     single {
         AppEventBus()
+    }
+
+    // 各会话输入框里没发出去的草稿，只在内存里
+    single {
+        ChatDraftStore()
     }
 
     single {

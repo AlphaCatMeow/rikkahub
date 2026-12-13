@@ -40,6 +40,7 @@ import me.rerere.hugeicons.stroke.FileAdd
 import me.rerere.hugeicons.stroke.FileEdit
 import me.rerere.hugeicons.stroke.FileView
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.ui.theme.extendColors
 import me.rerere.rikkahub.service.BackgroundShellManager
 import me.rerere.rikkahub.service.BackgroundShellStatus
 import me.rerere.rikkahub.ui.components.ai.BackgroundTaskLog
@@ -47,8 +48,6 @@ import me.rerere.rikkahub.ui.components.richtext.HighlightCodeBlock
 import me.rerere.rikkahub.ui.modifier.shimmer
 import me.rerere.rikkahub.utils.generateUnifiedDiff
 import me.rerere.rikkahub.utils.jsonPrimitiveOrNull
-import me.rerere.ui.richtext.DiffAddedColor
-import me.rerere.ui.richtext.DiffRemovedColor
 import me.rerere.ui.richtext.DiffView
 import me.rerere.ui.richtext.parseDiffStats
 import org.koin.compose.koinInject
@@ -96,12 +95,12 @@ object EditFileToolUI : ToolUIRenderer {
             Text(
                 text = "+${stats.additions}",
                 style = MaterialTheme.typography.labelSmall,
-                color = DiffAddedColor,
+                color = MaterialTheme.extendColors.diffAdded,
             )
             Text(
                 text = "-${stats.deletions}",
                 style = MaterialTheme.typography.labelSmall,
-                color = DiffRemovedColor,
+                color = MaterialTheme.extendColors.diffRemoved,
             )
         }
         DiffView(
@@ -109,6 +108,8 @@ object EditFileToolUI : ToolUIRenderer {
             modifier = Modifier.fillMaxWidth(),
             maxLines = SUMMARY_MAX_LINES,
             showFileHeader = false,
+            addedColor = MaterialTheme.extendColors.diffAdded,
+            removedColor = MaterialTheme.extendColors.diffRemoved,
         )
     }
 
@@ -142,17 +143,19 @@ object EditFileToolUI : ToolUIRenderer {
                 Text(
                     text = "+${stats.additions}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = DiffAddedColor,
+                    color = MaterialTheme.extendColors.diffAdded,
                 )
                 Text(
                     text = "-${stats.deletions}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = DiffRemovedColor,
+                    color = MaterialTheme.extendColors.diffRemoved,
                 )
             }
             DiffView(
                 diff = diff,
                 modifier = Modifier.fillMaxWidth(),
+                addedColor = MaterialTheme.extendColors.diffAdded,
+                removedColor = MaterialTheme.extendColors.diffRemoved,
             )
         }
     }
@@ -421,7 +424,7 @@ private fun BackgroundTaskStatus(taskId: String, style: androidx.compose.ui.text
         style = style,
         color = when {
             task?.status == BackgroundShellStatus.RUNNING -> colors.primary
-            task?.status == BackgroundShellStatus.EXITED -> if (task.exitCode == 0) DiffAddedColor else colors.error
+            task?.status == BackgroundShellStatus.EXITED -> if (task.exitCode == 0) MaterialTheme.extendColors.diffAdded else colors.error
             else -> colors.onSurfaceVariant
         },
     )
@@ -458,7 +461,7 @@ private fun ShellExitStatus(content: JsonElement, style: androidx.compose.ui.tex
             else -> stringResource(R.string.tool_ui_shell_exit, exitCode?.toString() ?: "?")
         },
         style = style,
-        color = if (ok) DiffAddedColor else MaterialTheme.colorScheme.error,
+        color = if (ok) MaterialTheme.extendColors.diffAdded else MaterialTheme.colorScheme.error,
     )
 }
 

@@ -95,6 +95,11 @@ data class ChatError(
     val conversationId: Uuid? = null,
     val timestamp: Long = System.currentTimeMillis(),
     val solution: ChatErrorSolution? = null,
+    /** 生成回复时出的错：同一会话开始新一轮生成时清掉 */
+    val generation: Boolean = false,
+    /** 可以用重新生成最后一条消息来重试 */
+    val retryable: Boolean = false,
+    val kind: ChatErrorKind = ChatErrorClassifier.classify(error),
 )
 
 enum class ChatErrorSolution {
@@ -165,10 +170,22 @@ class ChatService(
         conversationId: Uuid? = null,
         title: String? = null,
         solution: ChatErrorSolution? = null,
+        generation: Boolean = false,
+        retryable: Boolean = false,
+        // App 自己写的提示文字不是提供商返回的错误，不按关键词分类
+        classify: Boolean = true,
     ) {
         if (error is CancellationException) return
         _errors.update {
-            it + ChatError(title = title, error = error, conversationId = conversationId, solution = solution)
+            it + ChatError(
+                title = title,
+                error = error,
+                conversationId = conversationId,
+                solution = solution,
+                generation = generation,
+                retryable = retryable,
+                kind = if (classify) ChatErrorClassifier.classify(error) else ChatErrorKind.Unknown,
+            )
         }
     }
 
@@ -178,6 +195,16 @@ class ChatService(
 
     fun clearAllErrors() {
         _errors.value = emptyList()
+    }
+
+    /** 只清掉这个会话的错误，其他会话的不动 */
+    fun clearConversationErrors(conversationId: Uuid) {
+        _errors.update { list -> list.filter { it.conversationId != conversationId } }
+    }
+
+    /** 会话开始新一轮生成时，上一轮生成留下的错误已经过时 */
+    private fun clearGenerationErrors(conversationId: Uuid) {
+        _errors.update { list -> list.filterNot { it.generation && it.conversationId == conversationId } }
     }
 
     // 生成完成流
@@ -553,7 +580,7 @@ class ChatService(
     private fun reportFailure(session: ConversationSession, error: Exception, @StringRes title: Int) {
         if (error is CancellationException) throw error
         session.inbox.pause()
-        addError(error, session.id, title = context.getString(title))
+        addError(error, session.id, title = context.getString(title), generation = true)
     }
 
     // ---- 重新生成消息 ----
@@ -655,6 +682,8 @@ class ChatService(
      */
     private suspend fun runTurn(session: ConversationSession, regenerateNodeId: Uuid? = null): TurnResult {
         val conversationId = session.id
+        // 所有发送、重新生成和审批后的续写都从这里开始生成，上一轮的失败提示到此作废
+        clearGenerationErrors(conversationId)
         // 先清理上一轮状态；确定历史后，仅为真正的续写恢复消息 ID。
         session.replyMessageId.value = null
         // 生成开始前失败时通知只用来取消 Live Update，用不到发送者名称
@@ -764,6 +793,8 @@ class ChatService(
                     context.getString(R.string.error_mcp_invalid_server_name, e.names.joinToString(", "))
                 ),
                 conversationId = conversationId,
+                generation = true,
+                classify = false,
             )
             return TurnResult.Failed
         } catch (e: Exception) {
@@ -771,7 +802,13 @@ class ChatService(
             appEventBus.tryEmit(AppEvent.ChatGenerationEnded(conversationId, senderName, null))
             session.inbox.pause()
             e.printStackTrace()
-            addError(e, conversationId, title = context.getString(R.string.error_title_generation))
+            addError(
+                e,
+                conversationId,
+                title = context.getString(R.string.error_title_generation),
+                generation = true,
+                retryable = true,
+            )
             Logging.log(TAG, "runTurn: $e")
             Logging.log(TAG, e.stackTraceToString())
             return TurnResult.Failed
@@ -787,7 +824,9 @@ class ChatService(
             addError(
                 IllegalStateException(context.getString(R.string.tools_warning)),
                 conversationId,
-                title = context.getString(R.string.error_title_tool_unavailable)
+                title = context.getString(R.string.error_title_tool_unavailable),
+                generation = true,
+                classify = false,
             )
         }
     }

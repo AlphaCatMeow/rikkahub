@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachIndexed
 
 // 连接式单选按钮组，选中项更宽；选项不多（两到四个）时用来代替下拉框
@@ -154,8 +152,7 @@ fun ConnectedChoiceLabel(
     }
     Text(
         text = text,
-        // 几个按钮并排时较长的译文放不下，自动缩小字号
-        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 14.sp),
+        // 同一组按钮用同一个字号（不再各自自动缩小，否则某一项会比别的小一号）；放不下时省略
         maxLines = 1,
         softWrap = false,
         overflow = TextOverflow.Ellipsis,

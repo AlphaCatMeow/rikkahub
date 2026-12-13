@@ -18,8 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,6 +31,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.context.LocalNavController
+import me.rerere.rikkahub.data.files.FileUtils
 import me.rerere.rikkahub.utils.base64Encode
 import me.rerere.rikkahub.utils.navigateToChatPage
 import me.rerere.rikkahub.utils.plus
@@ -36,11 +39,24 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun ShareHandlerPage(text: String, image: String?) {
+fun ShareHandlerPage(text: String, streams: List<String>) {
     val vm: ShareHandlerVM = koinViewModel(parameters = { parametersOf(text) })
     val settings by vm.settings.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val navController = LocalNavController.current
+    val context = LocalContext.current
+    // 预览：图片显示缩略图，其他文件显示文件名
+    val previews = remember(streams) {
+        streams.map { uri ->
+            val parsed = uri.toUri()
+            val mime = FileUtils.getFileMimeType(context, parsed)
+            SharePreview(
+                uri = uri,
+                isImage = mime?.startsWith("image/") == true,
+                name = FileUtils.getFileNameFromUri(context, parsed) ?: parsed.lastPathSegment ?: uri,
+            )
+        }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -69,12 +85,21 @@ fun ShareHandlerPage(text: String, image: String?) {
                             style = MaterialTheme.typography.bodySmall
                         )
 
-                        image?.let {
-                            AsyncImage(
-                                model = it,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        previews.forEach { preview ->
+                            if (preview.isImage) {
+                                AsyncImage(
+                                    model = preview.uri,
+                                    contentDescription = preview.name,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            } else {
+                                Text(
+                                    text = preview.name,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
                         }
                     }
                 }
@@ -88,7 +113,7 @@ fun ShareHandlerPage(text: String, image: String?) {
                             navigateToChatPage(
                                 navigator = navController,
                                 initText = vm.shareText.base64Encode(),
-                                initFiles = image?.let { listOf(it.toUri()) } ?: emptyList()
+                                initFiles = streams.map { it.toUri() }
                             )
                         }
                     },
@@ -110,3 +135,5 @@ fun ShareHandlerPage(text: String, image: String?) {
         }
     }
 }
+
+private data class SharePreview(val uri: String, val isImage: Boolean, val name: String)

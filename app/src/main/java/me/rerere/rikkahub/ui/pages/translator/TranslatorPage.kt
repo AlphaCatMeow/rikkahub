@@ -39,6 +39,9 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -113,6 +116,9 @@ fun TranslatorPage(vm: TranslatorVM = koinViewModel(), historyId: String? = null
     val navController = LocalNavController.current
     val copiedText = stringResource(R.string.copied)
     val errorText = stringResource(R.string.translator_page_error)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val historyDeletedText = stringResource(R.string.translator_page_history_deleted)
+    val undoText = stringResource(R.string.history_page_undo)
 
     // settings.init 为 true 时设置还没加载完，这时不提示没选模型
     val modelMissing = !settings.init && settings.providers.findModelById(settings.translateModeId) == null
@@ -152,6 +158,9 @@ fun TranslatorPage(vm: TranslatorVM = koinViewModel(), historyId: String? = null
                     )
                 }
             )
+        },
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
         },
     ) { innerPadding ->
         Box(
@@ -226,7 +235,20 @@ fun TranslatorPage(vm: TranslatorVM = koinViewModel(), historyId: String? = null
                             vm.restoreHistory(entry)
                             scope.launch { listState.animateScrollToItem(0) }
                         },
-                        onDelete = { vm.deleteHistory(entry) },
+                        // 滑动删除没有确认，删完给一次撤销的机会
+                        onDelete = {
+                            vm.deleteHistory(entry)
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = historyDeletedText,
+                                    actionLabel = undoText,
+                                    withDismissAction = true,
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    vm.undoDeleteHistory(entry)
+                                }
+                            }
+                        },
                         modifier = Modifier.animateItem(),
                     )
                 }

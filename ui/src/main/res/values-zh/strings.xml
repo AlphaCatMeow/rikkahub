@@ -30,4 +30,7 @@
   <string name="image_crop_original">原图</string>
   <string name="image_crop_load_failed">无法加载图片</string>
   <string name="image_crop_failed">无法裁剪图片</string>
+  <string name="select_expand">展开</string>
+  <string name="select_collapse">收起</string>
+  <string name="diff_view_truncated_lines">… +%1$d 行</string>
 </resources>

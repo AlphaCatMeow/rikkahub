@@ -16,6 +16,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -24,6 +25,9 @@ import me.rerere.rikkahub.ui.hooks.rememberAmoledDarkMode
 import me.rerere.rikkahub.ui.hooks.rememberCurrentColorMode
 import me.rerere.rikkahub.ui.hooks.rememberUserSettingsState
 import me.rerere.rikkahub.utils.getActivity
+
+// AMOLED 模式下 surfaceContainer 各档保留原亮度的比例
+private const val AMOLED_CONTAINER_FRACTION = 0.5f
 
 private val ExtendLightColors = lightExtendColors()
 private val ExtendDarkColors = darkExtendColors()
@@ -67,9 +71,17 @@ fun RikkahubTheme(
     }
     val colorSchemeConverted = remember(darkTheme, amoledDarkMode, colorScheme) {
         if (darkTheme && amoledDarkMode) {
+            // 卡片、列表项用的是 surfaceContainer 系列，也一起压暗：
+            // 各档统一按比例往纯黑靠，整体接近纯黑，档与档之间仍保留一点可分辨的差别
             colorScheme.copy(
                 background = AMOLED_DARK_BACKGROUND,
                 surface = AMOLED_DARK_BACKGROUND,
+                surfaceDim = AMOLED_DARK_BACKGROUND,
+                surfaceContainerLowest = AMOLED_DARK_BACKGROUND,
+                surfaceContainerLow = lerp(AMOLED_DARK_BACKGROUND, colorScheme.surfaceContainerLow, AMOLED_CONTAINER_FRACTION),
+                surfaceContainer = lerp(AMOLED_DARK_BACKGROUND, colorScheme.surfaceContainer, AMOLED_CONTAINER_FRACTION),
+                surfaceContainerHigh = lerp(AMOLED_DARK_BACKGROUND, colorScheme.surfaceContainerHigh, AMOLED_CONTAINER_FRACTION),
+                surfaceContainerHighest = lerp(AMOLED_DARK_BACKGROUND, colorScheme.surfaceContainerHighest, AMOLED_CONTAINER_FRACTION),
             )
         } else {
             colorScheme

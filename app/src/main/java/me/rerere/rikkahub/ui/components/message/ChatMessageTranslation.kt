@@ -50,6 +50,7 @@ import me.rerere.hugeicons.stroke.ArrowUp01
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.LanguageCircle
 import me.rerere.rikkahub.R
+import me.rerere.ui.hooks.rememberReducedMotion
 import me.rerere.rikkahub.ui.components.ai.TranslationLanguages
 import me.rerere.rikkahub.ui.components.ai.translationLanguageName
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
@@ -180,9 +181,9 @@ fun CollapsibleTranslationText(
             }
 
             // 折叠/展开按钮
+            // 不再压成 32dp，保留 IconButton 默认的 48dp 可点区域
             IconButton(
                 onClick = { isCollapsed = !isCollapsed },
-                modifier = Modifier.size(32.dp)
             ) {
                 Icon(
                     imageVector = if (isCollapsed) HugeIcons.ArrowDown01 else HugeIcons.ArrowUp01,
@@ -228,16 +229,21 @@ fun CollapsibleTranslationText(
                             color = MaterialTheme.colorScheme.primary
                         )
 
-                        val infiniteTransition = rememberInfiniteTransition(label = "loading")
-                        val alpha by infiniteTransition.animateFloat(
-                            initialValue = 0.3f,
-                            targetValue = 1f,
-                            animationSpec = infiniteRepeatable(
-                                animation = tween(1000, easing = LinearEasing),
-                                repeatMode = RepeatMode.Reverse
-                            ),
-                            label = "alpha"
-                        )
+                        // 系统关掉动画时文字不闪烁，保持完全不透明
+                        val alpha = if (rememberReducedMotion()) {
+                            1f
+                        } else {
+                            val infiniteTransition = rememberInfiniteTransition(label = "loading")
+                            infiniteTransition.animateFloat(
+                                initialValue = 0.3f,
+                                targetValue = 1f,
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(1000, easing = LinearEasing),
+                                    repeatMode = RepeatMode.Reverse
+                                ),
+                                label = "alpha"
+                            ).value
+                        }
 
                         Text(
                             text = stringResource(R.string.translating),

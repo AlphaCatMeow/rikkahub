@@ -31,6 +31,14 @@ internal class PendingRestore(
         move(staging, pending)
     }
 
+    /**
+     * Cheap synchronous check for whether [apply] has anything to do: a pending restore to install, or leftover
+     * completed/preparing directories to clean up. Lets startup skip the blocking [apply] call in the common case.
+     */
+    fun hasWork(): Boolean = root.list()?.any {
+        it == pending.name || it.startsWith("completed-") || it.startsWith("preparing-")
+    } == true
+
     suspend fun apply(restoreSettings: suspend (String) -> Unit): Boolean {
         // Completed restores must never be replayed, even if cleanup was interrupted.
         root.listFiles()?.filter {

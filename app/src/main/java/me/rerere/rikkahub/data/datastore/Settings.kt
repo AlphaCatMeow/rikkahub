@@ -135,6 +135,9 @@ enum class ConversationSortOrder {
     CREATE_TIME,
 }
 
+// 聊天气泡不透明度的下限：再低时气泡几乎透明，文字和背景分不清
+const val MIN_BUBBLE_OPACITY = 0.4f
+
 @Serializable
 data class DisplaySetting(
     val userAvatar: Avatar = Avatar.Dummy,

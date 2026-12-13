@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,6 +30,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -71,14 +73,16 @@ fun AssistantPicker(
 
     Surface(
         modifier = modifier
-            .height(40.dp)
+            // 助手名称随字号变大时胶囊跟着变高，不裁字
+            .heightIn(min = 40.dp)
             .clip(CircleShape)
+            // 点击切换助手；长按直达助手设置（切换面板里也有可见的设置入口）
             .combinedClickable(
                 role = Role.Button,
-                onClick = onClickSetting,
-                onClickLabel = assistantSettingsLabel,
-                onLongClickLabel = switchAssistantLabel,
-                onLongClick = { showPicker = true },
+                onClick = { showPicker = true },
+                onClickLabel = switchAssistantLabel,
+                onLongClickLabel = assistantSettingsLabel,
+                onLongClick = onClickSetting,
             ),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.primaryContainer,
@@ -107,7 +111,11 @@ fun AssistantPicker(
             },
             onDismiss = {
                 showPicker = false
-            }
+            },
+            onClickSetting = {
+                showPicker = false
+                onClickSetting()
+            },
         )
     }
 }
@@ -117,7 +125,8 @@ private fun AssistantPickerSheet(
     settings: Settings,
     currentAssistant: Assistant,
     onAssistantSelected: (Assistant) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onClickSetting: () -> Unit,
 ) {
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
@@ -148,11 +157,28 @@ private fun AssistantPickerSheet(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = stringResource(R.string.assistant_page_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.safe_mode_switch_assistant),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            sheetState.hide()
+                            onClickSetting()
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.assistant_page_title))
+                }
+            }
 
             // 标签过滤器
             if (settings.assistantTags.isNotEmpty()) {
@@ -242,7 +268,7 @@ private fun AssistantItem(
             ) {
                 Icon(
                     imageVector = HugeIcons.Edit03,
-                    contentDescription = null
+                    contentDescription = stringResource(R.string.edit)
                 )
             }
         },

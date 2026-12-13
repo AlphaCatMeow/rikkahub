@@ -38,6 +38,8 @@ import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.hooks.CustomTtsState
 import me.rerere.tts.model.PlaybackState
 import me.rerere.tts.model.PlaybackStatus
+import androidx.compose.ui.res.stringResource
+import me.rerere.rikkahub.R
 
 @Composable
 fun TTSController() {
@@ -90,7 +92,7 @@ fun TTSController() {
                 ) {
                     Icon(
                         imageVector = HugeIcons.Cancel01,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.tts_controller_close),
                     )
                 }
 
@@ -112,7 +114,7 @@ fun TTSController() {
                 ) {
                     Icon(
                         imageVector = if (expand) HugeIcons.ArrowLeft01 else HugeIcons.ArrowRight01,
-                        contentDescription = null,
+                        contentDescription = stringResource(if (expand) R.string.tts_controller_hide_controls else R.string.tts_controller_show_controls),
                     )
                 }
             }
@@ -129,7 +131,7 @@ private fun FastForwardButton(ttsState: CustomTtsState) {
     ) {
         Icon(
             imageVector = HugeIcons.Forward02,
-            contentDescription = null,
+            contentDescription = stringResource(R.string.tts_controller_fast_forward),
         )
     }
 }
@@ -158,7 +160,7 @@ private fun PlayPauseButton(
     ) {
         Icon(
             imageVector = if (playbackState.status == PlaybackStatus.Playing) HugeIcons.Pause else HugeIcons.Play,
-            contentDescription = null,
+            contentDescription = stringResource(if (playbackState.status == PlaybackStatus.Playing) R.string.tts_controller_pause else R.string.tts_controller_play),
         )
         if (playbackState.status == PlaybackStatus.Playing || playbackState.status == PlaybackStatus.Buffering || playbackState.status == PlaybackStatus.Paused) {
             CircularProgressIndicator(

@@ -111,7 +111,7 @@ fun SkillDetailPage(skillName: String) {
                 exit = fadeOut() + scaleOut(),
             ) {
                 FloatingActionButton(onClick = { showAddDialog = true }) {
-                    Icon(HugeIcons.Add01, contentDescription = null)
+                    Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.add))
                 }
             }
         },

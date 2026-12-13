@@ -78,6 +78,7 @@ import me.rerere.hugeicons.stroke.File02
 import me.rerere.hugeicons.stroke.MusicNote03
 import me.rerere.hugeicons.stroke.Video01
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.ui.components.ui.TouchTargetBox
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.AssistantAffectScope
@@ -105,6 +106,9 @@ import me.rerere.ui.charts.ChartSpec
 import me.rerere.ui.webview.WebViewContentCache
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
+
+// 生成中的图片只有空的 data URL，渲染每帧都要判断，正则只编译一次
+private val EmptyBase64ImageRegex = Regex("^data:image/[^;]*;base64,\\s*$")
 
 @Composable
 fun ChatMessage(
@@ -423,6 +427,8 @@ private fun MessagePartsBlock(
                                     role = role,
                                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = settings.displaySetting.bubbleOpacity),
                                     onClick = { onUserMessageClick?.invoke() },
+                                    // 读屏时说明点气泡是编辑；“更多”菜单里也有编辑
+                                    onClickLabel = stringResource(R.string.edit),
                                     // 用户气泡不占满整行，和助手的回复错开
                                     modifier = Modifier
                                         .padding(start = 24.dp)
@@ -479,6 +485,7 @@ private fun MessagePartsBlock(
                     is UIMessagePart.Video -> {
                         ChatMessageMediaTile(
                             icon = HugeIcons.Video01,
+                            label = stringResource(R.string.video),
                             onClick = { context.openLocalFile(part.url) },
                         )
                     }
@@ -486,13 +493,14 @@ private fun MessagePartsBlock(
                     is UIMessagePart.Audio -> {
                         ChatMessageMediaTile(
                             icon = HugeIcons.MusicNote03,
+                            label = stringResource(R.string.audio),
                             onClick = { context.openLocalFile(part.url) },
                         )
                     }
 
                     is UIMessagePart.Image -> {
                         val isImageLoading =
-                            part.url.isBlank() || part.url.matches(Regex("^data:image/[^;]*;base64,\\s*$"))
+                            part.url.isBlank() || part.url.matches(EmptyBase64ImageRegex)
                         if (isImageLoading) {
                             Box(
                                 modifier = Modifier
@@ -512,18 +520,20 @@ private fun MessagePartsBlock(
                                         .clip(MaterialTheme.shapes.large)
                                         .height(72.dp)
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(4.dp)
-                                        .size(24.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.Black.copy(alpha = 0.55f))
-                                        .clickable(
-                                            onClickLabel = stringResource(R.string.chat_page_save),
-                                        ) { saveImage(part.url) },
-                                    contentAlignment = Alignment.Center,
+                                // 按钮外观仍是右下角 24dp 圆形，可点区域是右下角 48dp
+                                TouchTargetBox(
+                                    onClick = { saveImage(part.url) },
+                                    onClickLabel = stringResource(R.string.chat_page_save),
+                                    visualSize = 24.dp,
+                                    visualAlignment = Alignment.BottomEnd,
+                                    visualPadding = 4.dp,
+                                    modifier = Modifier.align(Alignment.BottomEnd),
                                 ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                            .background(Color.Black.copy(alpha = 0.55f)),
+                                    )
                                     Icon(
                                         imageVector = HugeIcons.Download01,
                                         contentDescription = stringResource(R.string.chat_page_save),
@@ -604,6 +614,7 @@ private fun ChatMessageBubble(
     color: Color,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -621,7 +632,12 @@ private fun ChatMessageBubble(
             .background(color)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = ripple(),
+                        onClickLabel = onClickLabel,
+                        onClick = onClick,
+                    )
                 } else {
                     Modifier
                 },

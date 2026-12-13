@@ -104,7 +104,7 @@ fun WorkspaceCwdPickerSheet(
                         browsePath = browsePath.substringBeforeLast('/', missingDelimiterValue = "")
                     },
                 ) {
-                    Icon(HugeIcons.ArrowTurnBackward, contentDescription = null)
+                    Icon(HugeIcons.ArrowTurnBackward, contentDescription = stringResource(R.string.common_go_up))
                 }
                 Text(
                     text = toAbsolutePath(workspaceDir, browsePath),

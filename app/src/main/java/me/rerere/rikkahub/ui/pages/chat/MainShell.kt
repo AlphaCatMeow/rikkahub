@@ -2,7 +2,10 @@ package me.rerere.rikkahub.ui.pages.chat
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,11 +32,26 @@ import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalSettings
 import kotlin.uuid.Uuid
+import androidx.compose.ui.res.stringResource
+import me.rerere.rikkahub.R
 
 /** 主界面（对话、生图、翻译）共用的侧边栏：[bigScreen] 时常驻在左侧，否则是抽屉，[open] 打开它 */
 class MainDrawer(val bigScreen: Boolean, val open: () -> Unit)
 
 val LocalMainDrawer = staticCompositionLocalOf { MainDrawer(bigScreen = false, open = {}) }
+
+/**
+ * 窗口宽度到这个值就让侧边栏常驻，不分横竖屏：竖放的平板、展开的折叠屏也用大屏布局。
+ * 840dp 是 Material 窗口尺寸分级里 Expanded 的起点；侧边栏固定 [MainDrawerWidth]，右侧至少还有 540dp。
+ */
+internal val BigScreenMinWidth = 840.dp
+
+/** 侧边栏宽度，常驻和抽屉两种形态共用 */
+internal val MainDrawerWidth = 300.dp
+
+/** 判断当前窗口是否用大屏布局，所有要区分大屏的地方都走这里，保持同一个标准 */
+@Composable
+fun isBigScreenWindow(): Boolean = currentWindowDpSize().width >= BigScreenMinWidth
 
 /**
  * 侧边栏放在页面外层，切换对话、生图、翻译时只换右侧内容，侧边栏不跟着重建。
@@ -58,12 +76,14 @@ fun MainShell(
     val focusManager: FocusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
 
-    val windowSize = currentWindowDpSize()
-    val bigScreen = windowSize.width > windowSize.height && windowSize.width >= 1100.dp
+    val bigScreen = isBigScreenWindow()
 
-    // 切到大屏或二级页面时收起抽屉，避免旋转回竖屏后抽屉残留为打开且关不掉（#1304）
+    // 大屏和手机布局互切、进出二级页面时一律收起抽屉：
+    // 避免旋转回竖屏后抽屉残留为打开且关不掉（#1304），也避免从设置等页面返回时抽屉自己开着
     LaunchedEffect(bigScreen, showDrawer) {
-        if ((bigScreen || !showDrawer) && drawerState.isOpen) drawerState.snapTo(DrawerValue.Closed)
+        if (drawerState.currentValue != DrawerValue.Closed || drawerState.targetValue != DrawerValue.Closed) {
+            drawerState.snapTo(DrawerValue.Closed)
+        }
     }
     // 打开抽屉时清掉输入焦点，弹窗动画结束后键盘不会再弹出来
     LaunchedEffect(drawerState.isOpen) {
@@ -89,7 +109,18 @@ fun MainShell(
             ModalNavigationDrawer(
                 drawerState = drawerState,
                 gesturesEnabled = !bigScreen && showDrawer,
-                drawerContent = { if (!bigScreen && showDrawer) drawer() },
+                drawerContent = {
+                    if (bigScreen) {
+                        // 大屏时侧边栏常驻在左边，这里什么都不放。
+                        // 放占位块的话，它正好叠在常驻侧边栏上，读屏会把侧边栏当成被遮住而读不到
+                    } else if (showDrawer) {
+                        drawer()
+                    } else {
+                        // 手机上进了二级页面也占住同样的宽度：宽度变成 0 会让抽屉的打开、关闭两个锚点重合，
+                        // 等宽度恢复时抽屉可能停在打开的位置。这里只放空白，不组合侧边栏的实际内容
+                        Spacer(modifier = Modifier.width(MainDrawerWidth).fillMaxHeight())
+                    }
+                },
                 modifier = Modifier.weight(1f),
                 content = content,
             )
@@ -111,7 +142,7 @@ fun MainDrawerButton() {
         BackButton()
     } else if (!drawer.bigScreen) {
         IconButton(onClick = drawer.open) {
-            Icon(HugeIcons.Menu03, contentDescription = "Menu")
+            Icon(HugeIcons.Menu03, contentDescription = stringResource(R.string.menu))
         }
     }
 }

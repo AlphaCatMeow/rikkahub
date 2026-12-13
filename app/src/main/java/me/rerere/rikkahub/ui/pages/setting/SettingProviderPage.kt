@@ -107,7 +107,7 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    var searchQuery by remember { mutableStateOf("") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<ProviderSetting?>(null) }
     val lazyListState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
@@ -199,7 +199,7 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(HugeIcons.Cancel01, contentDescription = "Clear")
+                            Icon(HugeIcons.Cancel01, contentDescription = stringResource(R.string.common_clear))
                         }
                     }
                 },
@@ -366,7 +366,7 @@ private fun RecommendProviderItem(
             }
             FilledTonalIconButton(onClick = onAdd, enabled = !added) {
                 if (added) {
-                    Icon(HugeIcons.Tick02, contentDescription = "已添加")
+                    Icon(HugeIcons.Tick02, contentDescription = stringResource(R.string.setting_provider_page_added))
                 } else {
                     Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.setting_provider_page_add))
                 }
@@ -411,7 +411,7 @@ private fun ImportProviderButton(
             showImportDialog = true
         }
     ) {
-        Icon(HugeIcons.FileImport, null)
+        Icon(HugeIcons.FileImport, stringResource(R.string.common_import))
     }
 
     if (showImportDialog) {
@@ -588,7 +588,7 @@ private fun AddButton(onAdd: (ProviderSetting) -> Unit) {
     IconButton(
         onClick = { showSheet = true }
     ) {
-        Icon(HugeIcons.Add01, "Add")
+        Icon(HugeIcons.Add01, stringResource(R.string.add))
     }
 
     if (showSheet) {
@@ -728,7 +728,7 @@ private fun ProviderItem(
                     }
                     if (provider.name == "AiHubMix") {
                         Tag(type = TagType.INFO) {
-                            Text("10% 优惠")
+                            Text(stringResource(R.string.setting_provider_page_aihubmix_discount))
                         }
                     }
                 }

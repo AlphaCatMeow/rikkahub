@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.ui.toast.ToastType
 import kotlinx.coroutines.launch
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.sync.S3BackupItem
 import me.rerere.rikkahub.data.sync.s3.S3Config
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.s3ConnectionItems
@@ -20,6 +21,8 @@ import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.pages.backup.BackupVM
 import me.rerere.rikkahub.ui.pages.backup.components.BackupFileInfo
 import me.rerere.rikkahub.ui.pages.backup.components.BackupFilesSheet
+import me.rerere.rikkahub.ui.pages.backup.components.DeleteRemoteBackupConfirmDialog
+import me.rerere.rikkahub.ui.pages.backup.components.RestoreBackupConfirmDialog
 import me.rerere.rikkahub.ui.pages.backup.components.RemoteBackupLayout
 import me.rerere.rikkahub.ui.pages.backup.components.RemoteBackupStatus
 import me.rerere.rikkahub.ui.pages.backup.components.backupContentItem
@@ -38,9 +41,58 @@ fun S3Tab(
     var showBackupFiles by remember { mutableStateOf(false) }
     var restoringItemId by remember { mutableStateOf<String?>(null) }
     var isBackingUp by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<S3BackupItem?>(null) }
+    var pendingDelete by remember { mutableStateOf<S3BackupItem?>(null) }
 
     fun updateS3Config(newConfig: S3Config) {
         vm.updateSettings { it.copy(s3Config = newConfig) }
+    }
+
+    fun deleteBackup(item: S3BackupItem) {
+        scope.launch {
+            runCatching {
+                vm.deleteS3BackupFile(item)
+                toaster.show(
+                    context.getString(R.string.backup_page_delete_success),
+                    type = ToastType.Success
+                )
+                vm.loadS3BackupFileItems()
+            }.onFailure { err ->
+                err.printStackTrace()
+                toaster.show(
+                    context.getString(
+                        R.string.backup_page_delete_failed,
+                        err.message ?: ""
+                    ),
+                    type = ToastType.Error
+                )
+            }
+        }
+    }
+
+    fun restoreBackup(item: S3BackupItem) {
+        scope.launch {
+            restoringItemId = item.displayName
+            runCatching {
+                vm.restoreFromS3(item = item)
+                toaster.show(
+                    context.getString(R.string.backup_page_restore_success),
+                    type = ToastType.Success
+                )
+                showBackupFiles = false
+                onShowRestartDialog()
+            }.onFailure { err ->
+                err.printStackTrace()
+                toaster.show(
+                    context.getString(
+                        R.string.backup_page_restore_failed,
+                        err.message ?: ""
+                    ),
+                    type = ToastType.Error
+                )
+            }
+            restoringItemId = null
+        }
     }
 
     RemoteBackupLayout(
@@ -119,52 +171,30 @@ fun S3Tab(
             state = backupItemsState,
             restoringName = restoringItemId,
             info = { BackupFileInfo(name = it.displayName, size = it.size, lastModified = it.lastModified) },
-            onDelete = { item ->
-                scope.launch {
-                    runCatching {
-                        vm.deleteS3BackupFile(item)
-                        toaster.show(
-                            context.getString(R.string.backup_page_delete_success),
-                            type = ToastType.Success
-                        )
-                        vm.loadS3BackupFileItems()
-                    }.onFailure { err ->
-                        err.printStackTrace()
-                        toaster.show(
-                            context.getString(
-                                R.string.backup_page_delete_failed,
-                                err.message ?: ""
-                            ),
-                            type = ToastType.Error
-                        )
-                    }
-                }
-            },
-            onRestore = { item ->
-                scope.launch {
-                    restoringItemId = item.displayName
-                    runCatching {
-                        vm.restoreFromS3(item = item)
-                        toaster.show(
-                            context.getString(R.string.backup_page_restore_success),
-                            type = ToastType.Success
-                        )
-                        showBackupFiles = false
-                        onShowRestartDialog()
-                    }.onFailure { err ->
-                        err.printStackTrace()
-                        toaster.show(
-                            context.getString(
-                                R.string.backup_page_restore_failed,
-                                err.message ?: ""
-                            ),
-                            type = ToastType.Error
-                        )
-                    }
-                    restoringItemId = null
-                }
-            },
+            onDelete = { pendingDelete = it },
+            onRestore = { pendingRestore = it },
             onDismiss = { showBackupFiles = false },
+        )
+    }
+
+    pendingRestore?.let { item ->
+        RestoreBackupConfirmDialog(
+            onConfirm = {
+                pendingRestore = null
+                restoreBackup(item)
+            },
+            onDismiss = { pendingRestore = null },
+        )
+    }
+
+    pendingDelete?.let { item ->
+        DeleteRemoteBackupConfirmDialog(
+            fileName = item.displayName,
+            onConfirm = {
+                pendingDelete = null
+                deleteBackup(item)
+            },
+            onDismiss = { pendingDelete = null },
         )
     }
 }

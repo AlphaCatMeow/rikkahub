@@ -3,6 +3,12 @@ package me.rerere.rikkahub.ui.pages.chat
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -186,6 +192,7 @@ internal fun ChatDrawerContent(
     val folderSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     var folderToRename by remember { mutableStateOf<Folder?>(null) }
     var folderToDelete by remember { mutableStateOf<Folder?>(null) }
+    var conversationToDelete by remember { mutableStateOf<Conversation?>(null) }
 
     val updateCheckDisabledUntil = settings.displaySetting.updateCheckDisabledUntilEpochMillis
     var updateChecksEnabled by remember(updateCheckDisabledUntil) {
@@ -265,7 +272,7 @@ internal fun ChatDrawerContent(
 
                         Icon(
                             imageVector = HugeIcons.PencilEdit01,
-                            contentDescription = "Edit",
+                            contentDescription = stringResource(R.string.edit),
                             modifier = Modifier
                                 .onClick {
                                     nicknameEditState.open(settings.displaySetting.userNickname)
@@ -351,7 +358,7 @@ internal fun ChatDrawerContent(
     }
 
     ModalDrawerSheet(
-        modifier = Modifier.width(300.dp)
+        modifier = Modifier.width(MainDrawerWidth)
     ) {
         Column(
             modifier = Modifier.padding(8.dp),
@@ -380,15 +387,7 @@ internal fun ChatDrawerContent(
                     onRegenerateTitle = {
                         drawerVm.generateTitle(it)
                     },
-                    onDelete = {
-                        scope.launch {
-                            drawerVm.deleteConversation(it).join()
-                            conversations.refresh()
-                            if (it.id == currentChatId) {
-                                navigateToChatPage(navController)
-                            }
-                        }
-                    },
+                    onDelete = { conversationToDelete = it },
                     onPin = {
                         drawerVm.togglePinned(it)
                     },
@@ -478,10 +477,10 @@ internal fun ChatDrawerContent(
 
                 DrawerAction(
                     icon = {
-                        Icon(HugeIcons.ChartColumn, "统计数据")
+                        Icon(HugeIcons.ChartColumn, stringResource(R.string.stats_page_title))
                     },
                     label = {
-                        Text("统计数据")
+                        Text(stringResource(R.string.stats_page_title))
                     },
                     onClick = {
                         navController.navigate(Screen.Stats)
@@ -490,7 +489,7 @@ internal fun ChatDrawerContent(
 
                 DrawerAction(
                     icon = {
-                        Icon(HugeIcons.Settings03, null)
+                        Icon(HugeIcons.Settings03, stringResource(R.string.settings))
                     },
                     label = { Text(stringResource(R.string.settings)) },
                     onClick = {
@@ -639,7 +638,7 @@ internal fun ChatDrawerContent(
 
     // 重命名文件夹对话框
     folderToRename?.let { folder ->
-        var name by remember(folder.id) { mutableStateOf(folder.name) }
+        var name by rememberSaveable(folder.id) { mutableStateOf(folder.name) }
         AlertDialog(
             onDismissRequest = { folderToRename = null },
             title = { Text(stringResource(R.string.chat_page_rename_folder)) },
@@ -665,6 +664,24 @@ internal fun ChatDrawerContent(
                     Text(stringResource(R.string.chat_page_cancel))
                 }
             }
+        )
+    }
+
+    // 删除对话确认
+    conversationToDelete?.let { conversation ->
+        DrawerDeleteDialog(
+            text = stringResource(R.string.chat_page_delete_conversation_confirm),
+            onConfirm = {
+                conversationToDelete = null
+                scope.launch {
+                    drawerVm.deleteConversation(conversation).join()
+                    conversations.refresh()
+                    if (conversation.id == currentChatId) {
+                        navigateToChatPage(navController)
+                    }
+                }
+            },
+            onDismiss = { conversationToDelete = null },
         )
     }
 
@@ -901,6 +918,21 @@ private fun FolderChip(
     onLongClick: () -> Unit,
     icon: ImageVector? = null,
 ) {
+    // 胶囊外观 32dp 高，上下各留出点击余量凑够 48dp；选中状态同时报给无障碍服务（不只靠颜色）
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .semantics { this.selected = selected },
+        contentAlignment = Alignment.Center,
+    ) {
     Surface(
         shape = CircleShape,
         color = if (selected) {
@@ -910,12 +942,9 @@ private fun FolderChip(
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
         modifier = Modifier
-            .height(32.dp)
+            .heightIn(min = 32.dp)
             .clip(CircleShape)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-            )
+            .indication(interactionSource, ripple())
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp),
@@ -932,6 +961,7 @@ private fun FolderChip(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
     }
 }
 

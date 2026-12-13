@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.ui.pages.extensions.workspace
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -17,6 +18,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,13 +27,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.rerere.ui.toast.ToastType
 import kotlinx.coroutines.launch
+import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.components.ui.DiscardChangesDialog
+import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.ui.theme.JetbrainsMono
@@ -53,6 +60,8 @@ fun WorkspaceFileEditorPage(
 ) {
     val repository = koinInject<WorkspaceRepository>()
     val toaster = LocalToaster.current
+    val context = LocalContext.current
+    val navController = LocalNavController.current
     val scope = rememberCoroutineScope()
     val editable = area == WorkspaceStorageArea.FILES
     val fileName = path.substringAfterLast('/').ifBlank { path }
@@ -66,6 +75,21 @@ fun WorkspaceFileEditorPage(
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
+    // 上次从磁盘读到或成功写入的内容，用来判断有没有没保存的修改
+    var savedText by remember(id, area, path) { mutableStateOf<String?>(null) }
+    val dirty by remember(textState) {
+        derivedStateOf {
+            val saved = savedText
+            editable && saved != null && !textState.text.contentEquals(saved)
+        }
+    }
+    var showDiscardDialog by remember { mutableStateOf(false) }
+
+    fun requestBack() {
+        if (dirty) showDiscardDialog = true else navController.popBackStack()
+    }
+
+    BackHandler(enabled = dirty) { requestBack() }
 
     LaunchedEffect(id, area, path) {
         loading = true
@@ -74,9 +98,10 @@ fun WorkspaceFileEditorPage(
             repository.readTextForPreview(id, area, path)
         }.onSuccess { content ->
             textState.setTextAndPlaceCursorAtEnd(content)
+            savedText = content
             loading = false
         }.onFailure {
-            loadError = it.message ?: "读取文件失败"
+            loadError = it.message ?: context.getString(R.string.workspace_file_editor_load_failed)
             loading = false
         }
     }
@@ -91,11 +116,11 @@ fun WorkspaceFileEditorPage(
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
-                navigationIcon = { BackButton() },
+                navigationIcon = { BackButton(onClick = { requestBack() }) },
                 actions = {
                     if (supportsPreview && !loading && loadError == null) {
                         TextButton(onClick = { showPreview = !showPreview }) {
-                            Text(if (showPreview) "源码" else "预览")
+                            Text(stringResource(if (showPreview) R.string.workspace_file_editor_source else R.string.workspace_file_editor_preview))
                         }
                     }
                     if (editable && !loading && loadError == null) {
@@ -103,25 +128,27 @@ fun WorkspaceFileEditorPage(
                             onClick = {
                                 if (saving) return@TextButton
                                 saving = true
+                                val text = textState.text.toString()
                                 scope.launch {
                                     runCatching {
                                         repository.writeText(
                                             id = id,
                                             path = path,
-                                            text = textState.text.toString(),
+                                            text = text,
                                             overwrite = true,
                                         )
                                     }.onSuccess {
-                                        toaster.show("已保存", type = ToastType.Success)
+                                        savedText = text
+                                        toaster.show(context.getString(R.string.workspace_file_editor_saved), type = ToastType.Success)
                                     }.onFailure {
-                                        toaster.show(it.message ?: "保存失败", type = ToastType.Error)
+                                        toaster.show(it.message ?: context.getString(R.string.workspace_file_editor_save_failed), type = ToastType.Error)
                                     }
                                     saving = false
                                 }
                             },
                             enabled = !saving,
                         ) {
-                            Text("Save")
+                            Text(stringResource(R.string.common_save))
                         }
                     }
                 },
@@ -174,6 +201,15 @@ fun WorkspaceFileEditorPage(
             )
         }
     }
+
+    DiscardChangesDialog(
+        show = showDiscardDialog,
+        onDiscard = {
+            showDiscardDialog = false
+            navController.popBackStack()
+        },
+        onDismiss = { showDiscardDialog = false },
+    )
 }
 
 @Composable

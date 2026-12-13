@@ -288,7 +288,7 @@ private fun CardGroupScope.textFieldItem(
         trailingIcon = if (secret) {
             {
                 IconButton(onClick = { visible = !visible }) {
-                    Icon(if (visible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = null)
+                    Icon(if (visible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = stringResource(if (visible) R.string.common_hide_password else R.string.common_show_password))
                 }
             }
         } else trailingIcon,
@@ -653,9 +653,9 @@ private fun ProviderConfigureGoogle(
                     privateKey = json["private_key"]?.jsonPrimitive?.contentOrNull?.ifEmpty { null } ?: provider.privateKey,
                 )
             )
-            toaster.show("Service account imported", type = ToastType.Success)
+            toaster.show(context.getString(R.string.setting_provider_page_service_account_imported), type = ToastType.Success)
         } catch (e: Exception) {
-            toaster.show("Failed to import: ${e.message}", type = ToastType.Error)
+            toaster.show(context.getString(R.string.setting_provider_page_service_account_import_failed, e.message ?: ""), type = ToastType.Error)
         }
     }
     val useServiceAccount = provider.vertexAI && provider.useServiceAccount
@@ -674,7 +674,7 @@ private fun ProviderConfigureGoogle(
                     !provider.baseUrl.isValidBaseUrl() || !provider.baseUrl.endsWith("/v1beta")
                     ),
                 supportingText = if (!provider.baseUrl.endsWith("/v1beta")) {
-                    { Text("The base URL usually ends with `/v1beta`") }
+                    { Text(stringResource(R.string.setting_provider_page_vertex_base_url_hint)) }
                 } else null,
                 trailingIcon = resetBaseUrlButton(provider) {
                     onEdit(provider.copy(baseUrl = provider.defaultBaseUrlForReset()))

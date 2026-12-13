@@ -111,6 +111,10 @@ class TranslatorVM(
         viewModelScope.launch { historyRepository.deleteById(entry.id) }
     }
 
+    fun undoDeleteHistory(entry: TranslationHistoryEntity) {
+        viewModelScope.launch { historyRepository.restore(entry) }
+    }
+
     fun clearHistory() {
         viewModelScope.launch { historyRepository.deleteAll() }
     }

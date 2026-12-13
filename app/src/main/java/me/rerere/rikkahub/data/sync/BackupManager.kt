@@ -191,6 +191,9 @@ class BackupManager(
             filesDir = context.filesDir,
         )
 
+        /** Synchronous, coroutine-free check used at startup to skip [applyPendingRestore] when there is nothing to do. */
+        fun hasPendingRestoreWork(context: Context): Boolean = pendingRestore(context).hasWork()
+
         /** Must finish before Koin, Room, SettingsStore or any background consumers are initialized. */
         suspend fun applyPendingRestore(context: Context, json: Json): Boolean = withContext(Dispatchers.IO) {
             pendingRestore(context).apply { settingsJson ->

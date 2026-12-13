@@ -108,4 +108,10 @@ internal fun Settings.withDefaultChatModel(): Settings {
 private fun Settings.withValuesInRange(): Settings = copy(
     searchServiceSelected = searchServiceSelected.coerceIn(0, (searchServices.size - 1).coerceAtLeast(0)),
     defaultTTSPlaybackSpeed = defaultTTSPlaybackSpeed.coerceIn(0.5f, 2.0f),
+    // 旧版本允许调到 10%，存下来的过低值收回到下限
+    displaySetting = if (displaySetting.bubbleOpacity in MIN_BUBBLE_OPACITY..1.0f) {
+        displaySetting
+    } else {
+        displaySetting.copy(bubbleOpacity = displaySetting.bubbleOpacity.coerceIn(MIN_BUBBLE_OPACITY, 1.0f))
+    },
 )

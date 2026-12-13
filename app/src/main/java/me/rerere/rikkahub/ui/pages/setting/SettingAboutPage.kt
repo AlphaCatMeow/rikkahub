@@ -121,6 +121,7 @@ fun SettingAboutPage() {
             ) {
                 item {
                     val interactionSource = remember { MutableInteractionSource() }
+                    val logoDescription = stringResource(R.string.common_app_logo)
                     val pressed by interactionSource.collectIsPressedAsState()
                     val logoScale by animateFloatAsState(
                         targetValue = if (pressed) 0.88f else 1f,
@@ -142,7 +143,7 @@ fun SettingAboutPage() {
                         Box(
                             modifier = Modifier
                                 .size(136.dp)
-                                .semantics { contentDescription = "Logo" }
+                                .semantics { contentDescription = logoDescription }
                                 .onGloballyPositioned { logoCoordinates = it }
                                 .graphicsLayer {
                                     scaleX = logoScale
@@ -181,7 +182,12 @@ fun SettingAboutPage() {
                         item(
                             modifier = Modifier.combinedClickable(
                                 onClick = {},
-                                onLongClick = { navController.navigate(Screen.Debug) },
+                                // 调试页有崩溃、重置模型等操作，只在 Debug 构建里开放
+                                onLongClick = if (BuildConfig.DEBUG) {
+                                    { navController.navigate(Screen.Debug) }
+                                } else {
+                                    null
+                                },
                             ),
                             leadingContent = { CardGroupIcon(HugeIcons.Code, containerColor = containerColor, contentColor = contentColor) },
                             supportingContent = {

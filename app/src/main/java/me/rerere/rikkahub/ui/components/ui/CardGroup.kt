@@ -4,6 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
@@ -38,6 +40,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -62,6 +66,14 @@ private data class CardGroupItem(
     val colors: ListItemColors?,
     // 不为空时是表单项，标题行下方接这块内容
     val formContent: (@Composable ColumnScope.() -> Unit)? = null,
+    // 不为空时整行是一个开关，无障碍服务只读一次
+    val toggle: CardGroupToggle? = null,
+)
+
+private data class CardGroupToggle(
+    val checked: Boolean,
+    val enabled: Boolean,
+    val onCheckedChange: (Boolean) -> Unit,
 )
 
 @DslMarker
@@ -88,6 +100,18 @@ interface CardGroupScope {
         leadingContent: (@Composable () -> Unit)? = null,
         trailingContent: (@Composable () -> Unit)? = null,
         content: @Composable ColumnScope.() -> Unit,
+    )
+
+    // 整行是一个开关：点整行切换，无障碍按 Switch 角色读一次
+    fun toggleItem(
+        checked: Boolean,
+        onCheckedChange: (Boolean) -> Unit,
+        modifier: Modifier = Modifier,
+        enabled: Boolean = true,
+        supportingContent: (@Composable () -> Unit)? = null,
+        leadingContent: (@Composable () -> Unit)? = null,
+        trailingContent: (@Composable () -> Unit)? = null,
+        headlineContent: @Composable () -> Unit,
     )
 }
 
@@ -140,9 +164,34 @@ private class CardGroupScopeImpl : CardGroupScope {
             )
         )
     }
+
+    override fun toggleItem(
+        checked: Boolean,
+        onCheckedChange: (Boolean) -> Unit,
+        modifier: Modifier,
+        enabled: Boolean,
+        supportingContent: (@Composable () -> Unit)?,
+        leadingContent: (@Composable () -> Unit)?,
+        trailingContent: (@Composable () -> Unit)?,
+        headlineContent: @Composable () -> Unit,
+    ) {
+        items.add(
+            CardGroupItem(
+                onClick = null,
+                modifier = modifier,
+                overlineContent = null,
+                headlineContent = headlineContent,
+                supportingContent = supportingContent,
+                leadingContent = leadingContent,
+                trailingContent = trailingContent,
+                colors = null,
+                toggle = CardGroupToggle(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange),
+            )
+        )
+    }
 }
 
-// 带开关的项，点整行也能切换
+// 带开关的项，点整行切换；整行是一个 Switch 目标，里面的 Switch 只负责显示
 fun CardGroupScope.switchItem(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
@@ -151,15 +200,15 @@ fun CardGroupScope.switchItem(
     supportingContent: (@Composable () -> Unit)? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     headlineContent: @Composable () -> Unit,
-) = item(
-    onClick = if (enabled) {
-        { onCheckedChange(!checked) }
-    } else null,
+) = toggleItem(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
     modifier = modifier,
+    enabled = enabled,
     supportingContent = supportingContent,
     leadingContent = leadingContent,
     trailingContent = {
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     },
     headlineContent = headlineContent,
 )
@@ -304,7 +353,16 @@ private fun CardGroupListItem(
                 )
             )
             .then(
-                if (item.onClick != null) {
+                if (item.toggle != null) {
+                    Modifier.toggleable(
+                        value = item.toggle.checked,
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        enabled = item.toggle.enabled,
+                        role = Role.Switch,
+                        onValueChange = item.toggle.onCheckedChange,
+                    )
+                } else if (item.onClick != null) {
                     Modifier.clickable(
                         interactionSource = interactionSource,
                         indication = LocalIndication.current,
@@ -333,7 +391,12 @@ fun CardGroup(
         if (title != null) {
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
                 ProvideTextStyle(MaterialTheme.typography.titleSmallEmphasized) {
-                    Box(modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp)) {
+                    // 分组标题对无障碍服务标成标题，可以按标题跳转
+                    Box(
+                        modifier = Modifier
+                            .semantics(mergeDescendants = true) { heading() }
+                            .padding(start = 4.dp, top = 8.dp, bottom = 8.dp)
+                    ) {
                         title()
                     }
                 }

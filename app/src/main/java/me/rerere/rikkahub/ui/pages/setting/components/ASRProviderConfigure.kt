@@ -132,7 +132,7 @@ private fun CardGroupScope.openAIRealtimeASRItems(
             onValueChange = { onValueChange(setting.copy(prompt = it)) },
             modifier = Modifier.fillMaxWidth(),
             minLines = 2,
-            placeholder = { Text("Optional") }
+            placeholder = { Text(stringResource(R.string.setting_asr_provider_optional)) }
         )
     }
 
@@ -148,7 +148,7 @@ private fun CardGroupScope.openAIRealtimeASRItems(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            label = "VAD Threshold"
+            label = stringResource(R.string.setting_asr_configure_vad_threshold)
         )
     }
 
@@ -164,7 +164,7 @@ private fun CardGroupScope.openAIRealtimeASRItems(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            label = "Prefix Padding"
+            label = stringResource(R.string.setting_asr_configure_prefix_padding)
         )
     }
 
@@ -180,7 +180,7 @@ private fun CardGroupScope.openAIRealtimeASRItems(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            label = "Silence Duration"
+            label = stringResource(R.string.setting_asr_configure_silence_duration)
         )
     }
 }
@@ -249,7 +249,7 @@ private fun CardGroupScope.dashScopeASRItems(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            label = "VAD Threshold"
+            label = stringResource(R.string.setting_asr_configure_vad_threshold)
         )
     }
 
@@ -265,7 +265,7 @@ private fun CardGroupScope.dashScopeASRItems(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            label = "Silence Duration"
+            label = stringResource(R.string.setting_asr_configure_silence_duration)
         )
     }
 }
@@ -401,7 +401,7 @@ private fun CardGroupScope.miMoASRItems(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            label = "Sample Rate"
+            label = stringResource(R.string.setting_asr_configure_sample_rate)
         )
     }
 
@@ -417,7 +417,7 @@ private fun CardGroupScope.miMoASRItems(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            label = "Segment Duration (s)"
+            label = stringResource(R.string.setting_asr_configure_segment_duration)
         )
     }
 }
@@ -486,7 +486,7 @@ private fun CardGroupScope.stepASRItems(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            label = "Sample Rate"
+            label = stringResource(R.string.setting_asr_configure_sample_rate)
         )
     }
 
@@ -502,7 +502,7 @@ private fun CardGroupScope.stepASRItems(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            label = "Segment Duration (s)"
+            label = stringResource(R.string.setting_asr_configure_segment_duration)
         )
     }
 
@@ -534,7 +534,7 @@ private fun CardGroupScope.stepASRItems(
                 onValueChange(setting.copy(hotwords = list))
             },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("热词1, 热词2, 热词3") }
+            placeholder = { Text(stringResource(R.string.setting_asr_provider_hotwords_placeholder)) }
         )
     }
 }

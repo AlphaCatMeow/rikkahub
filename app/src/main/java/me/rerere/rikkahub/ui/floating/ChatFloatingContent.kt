@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import me.rerere.ui.hooks.rememberReducedMotion
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Alert01
@@ -125,7 +126,9 @@ fun ChatFloatingBubble(state: FloatingChatUiState, onClick: () -> Unit) {
     val spin = remember { Animatable(0f) }
     // 收起到面板时窗口隐藏，帧还在跑，停下动画
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val morphing = state.generating && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+    // 系统关掉动画时也不变形、不自转，停在静止的 logo 上
+    val reducedMotion = rememberReducedMotion()
+    val morphing = !reducedMotion && state.generating && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
     // 节奏照搬 LoadingIndicator：固定间隔变一个形状，弹簧和计时同时跑，另外整体匀速自转
     LaunchedEffect(morphing) {
         if (!morphing) {

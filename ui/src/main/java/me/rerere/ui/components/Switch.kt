@@ -3,7 +3,6 @@ package me.rerere.ui.components
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -92,32 +94,40 @@ fun Switch(
         else -> thumbColorUnchecked
     }
 
+    // 外层负责开关语义（Role.Switch + 开/关状态）和至少 48dp 的可点区域，里层只画轨道和滑块
     Box(
         modifier = modifier
-            .size(width = dimensions.trackWidth, height = dimensions.trackHeight)
-            .clip(RoundedCornerShape(50))
-            .background(currentTrackColor)
-            .clickable(
+            .minimumInteractiveComponentSize()
+            .toggleable(
+                value = checked,
                 enabled = enabled,
+                role = Role.Switch,
                 indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) {
-                onCheckedChange(!checked)
-            },
-        contentAlignment = Alignment.CenterStart
+                interactionSource = remember { MutableInteractionSource() },
+                onValueChange = onCheckedChange,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .padding(dimensions.thumbPadding)
-                .offset(x = thumbOffset)
-                .size(dimensions.thumbSize)
-                .shadow(
-                    elevation = if (enabled) 2.dp else 0.dp,
-                    shape = CircleShape
-                )
-                .clip(CircleShape)
-                .background(currentThumbColor)
-        )
+                .size(width = dimensions.trackWidth, height = dimensions.trackHeight)
+                .clip(RoundedCornerShape(50))
+                .background(currentTrackColor),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(dimensions.thumbPadding)
+                    .offset(x = thumbOffset)
+                    .size(dimensions.thumbSize)
+                    .shadow(
+                        elevation = if (enabled) 2.dp else 0.dp,
+                        shape = CircleShape
+                    )
+                    .clip(CircleShape)
+                    .background(currentThumbColor)
+            )
+        }
     }
 }
 

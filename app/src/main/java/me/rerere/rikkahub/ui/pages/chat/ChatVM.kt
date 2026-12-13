@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import me.rerere.ai.core.MessageRole
 import me.rerere.ai.provider.Model
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
@@ -29,6 +30,7 @@ import me.rerere.ai.ui.isEmptyInputMessage
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
+import me.rerere.rikkahub.data.datastore.findProvider
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Avatar
@@ -40,6 +42,7 @@ import me.rerere.rikkahub.data.model.getChatModelOf
 import me.rerere.rikkahub.data.repository.FavoriteRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
 import me.rerere.rikkahub.service.BackgroundShellTask
+import me.rerere.rikkahub.service.ChatDraftStore
 import me.rerere.rikkahub.service.ChatError
 import me.rerere.rikkahub.service.ChatService
 import me.rerere.rikkahub.ui.hooks.writeStringPreference
@@ -59,13 +62,17 @@ class ChatVM(
     private val filesManager: FilesManager,
     private val favoriteRepository: FavoriteRepository,
     private val backgroundShellManager: BackgroundShellManager,
+    private val draftStore: ChatDraftStore,
 ) : ViewModel() {
     private val _conversationId: Uuid = Uuid.parse(id)
     val conversation: StateFlow<Conversation> = chatService.getConversationFlow(_conversationId)
     var chatListInitialized by mutableStateOf(false) // 聊天列表是否已经滚动到底部
 
     // 聊天输入状态 - 保存在 ViewModel 中避免 TransactionTooLargeException
-    val inputState = ChatInputState()
+    // 切换会话会销毁 ViewModel，上次没发出去的草稿从 draftStore 取回；新会话的 id 是新的，取不到，输入框为空
+    val inputState = ChatInputState().apply {
+        draftStore.get(_conversationId)?.let { restoreDraft(it) }
+    }
 
     val voiceSession = VoiceSessionController(viewModelScope, context::getString) {
         chatService.enqueueVoiceMessage(_conversationId, it)
@@ -95,6 +102,8 @@ class ChatVM(
     }
 
     override fun onCleared() {
+        // 正在编辑历史消息时保存的是进入编辑前的草稿
+        draftStore.save(_conversationId, inputState.draftForSaving())
         voiceSession.stop()
         super.onCleared()
         // 移除对话引用
@@ -121,12 +130,33 @@ class ChatVM(
         settings.getChatModelOf(conversation)
     }.stateIn(viewModelScope, SharingStarted.Lazily, settings.value.getChatModelOf(conversation.value))
 
-    // 错误状态
+    // 错误状态：只显示这个会话的错误
     val errors: StateFlow<List<ChatError>> = chatService.errors
+        .map { errors -> errors.filter { it.conversationId == _conversationId } }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            chatService.errors.value.filter { it.conversationId == _conversationId },
+        )
 
     fun dismissError(id: Uuid) = chatService.dismissError(id)
 
-    fun clearAllErrors() = chatService.clearAllErrors()
+    fun clearAllErrors() = chatService.clearConversationErrors(_conversationId)
+
+    /** 用重新生成的现有流程重试：最后一条是用户消息时重新回复它，是助手消息时为它新开一个分支 */
+    fun retryError(error: ChatError) {
+        if (!error.retryable || error.conversationId != _conversationId) return
+        if (conversationJob.value != null) return
+        val last = conversation.value.currentMessages
+            .lastOrNull { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT }
+            ?: return
+        chatService.dismissError(error.id)
+        regenerateAtMessage(last)
+    }
+
+    /** 当前模型所属提供商的 ID，找不到时为空 */
+    fun currentProviderId(): String? =
+        currentChatModel.value?.findProvider(settings.value.providers, checkOverwrite = false)?.id?.toString()
 
     val messageQueue = chatService.getInboxFlow(_conversationId)
 
@@ -215,6 +245,8 @@ class ChatVM(
         analytics.logEvent("ai_send_message", null)
 
         chatService.sendMessage(_conversationId, content, answer)
+        // 草稿已经发出去了
+        draftStore.clear(_conversationId)
     }
 
     fun handleMessageEdit(parts: List<UIMessagePart>, messageId: Uuid) {
@@ -229,7 +261,11 @@ class ChatVM(
     fun handleCompressContext(additionalPrompt: String, keepRecentMessages: Int): Job {
         return viewModelScope.launch {
             chatService.compressConversation(_conversationId, additionalPrompt, keepRecentMessages).onFailure {
-                chatService.addError(it, title = context.getString(R.string.error_title_compress_conversation))
+                chatService.addError(
+                    it,
+                    conversationId = _conversationId,
+                    title = context.getString(R.string.error_title_compress_conversation),
+                )
             }
         }
     }
@@ -246,9 +282,10 @@ class ChatVM(
 
     fun showDeleteBlockedWhileGeneratingError() {
         chatService.addError(
-            error = IllegalStateException("请先停止生成再删除消息"),
+            error = IllegalStateException(context.getString(R.string.chat_page_stop_generation_before_delete)),
             conversationId = _conversationId,
-            title = context.getString(R.string.error_title_operation)
+            title = context.getString(R.string.error_title_operation),
+            classify = false,
         )
     }
 

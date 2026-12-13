@@ -90,6 +90,8 @@ fun ChatList(
     errors: List<ChatError> = emptyList(),
     onDismissError: (Uuid) -> Unit = {},
     onClearAllErrors: () -> Unit = {},
+    onRetryError: (ChatError) -> Unit = {},
+    onOpenProviderSettings: () -> Unit = {},
     onRegenerate: (UIMessage) -> Unit = {},
     onEdit: (UIMessage) -> Unit = {},
     onForkMessage: (UIMessage) -> Unit = {},
@@ -149,6 +151,8 @@ fun ChatList(
                 errors = errors,
                 onDismissError = onDismissError,
                 onClearAllErrors = onClearAllErrors,
+                onRetryError = onRetryError,
+                onOpenProviderSettings = onOpenProviderSettings,
                 onRegenerate = onRegenerate,
                 onEdit = onEdit,
                 onForkMessage = onForkMessage,
@@ -220,6 +224,8 @@ private fun ChatListNormal(
     errors: List<ChatError>,
     onDismissError: (Uuid) -> Unit,
     onClearAllErrors: () -> Unit,
+    onRetryError: (ChatError) -> Unit,
+    onOpenProviderSettings: () -> Unit,
     onRegenerate: (UIMessage) -> Unit,
     onEdit: (UIMessage) -> Unit,
     onForkMessage: (UIMessage) -> Unit,
@@ -342,7 +348,14 @@ private fun ChatListNormal(
             itemsIndexed(
                 items = conversation.messageNodes,
                 key = { index, item -> item.id },
+                // 用户、助手消息的布局差别很大，按角色分开复用
+                contentType = { _, item -> item.currentMessage.role },
             ) { index, node ->
+                // 快照模型每次都会 new 一个对象，不缓存的话流式输出时每条消息都会跟着重组
+                val model = remember(node.currentMessage, modelById) {
+                    node.currentMessage.modelId?.let(modelById::get)
+                        ?: node.currentMessage.snapshotModel()
+                }
                 Column {
                     ListSelectableItem(
                         key = node.id,
@@ -358,8 +371,7 @@ private fun ChatListNormal(
                     ) {
                         ChatMessage(
                             node = node,
-                            model = node.currentMessage.modelId?.let(modelById::get)
-                                ?: node.currentMessage.snapshotModel(),
+                            model = model,
                             assistant = assistant,
                             loading = loading && index == lastMessageIndex,
                             onRegenerate = {
@@ -376,9 +388,12 @@ private fun ChatListNormal(
                             },
                             onShare = {
                                 // 默认选中从第一条到这一条
+                                // 点击时再读最新的会话：直接捕获 conversation 的话，流式输出每来一个 token
+                                // 所有可见消息都会拿到新的回调实例，没法跳过重组
+                                val nodes = conversationUpdated.messageNodes
                                 selectionState.start(
-                                    conversation.messageNodes.map { it.id }
-                                        .subList(0, conversation.messageNodes.indexOf(node) + 1)
+                                    // 按 id 找：最新会话里这条消息可能已经是新的实例
+                                    nodes.map { it.id }.subList(0, nodes.indexOfFirst { it.id == node.id } + 1)
                                 )
                             },
                             onUpdate = {
@@ -399,7 +414,7 @@ private fun ChatListNormal(
             }
 
             if (!loading && assistant?.allowConversationSystemPrompt == true && onConversationSystemPromptChange != null) {
-                item(key = "ConversationSystemPrompt") {
+                item(key = "ConversationSystemPrompt", contentType = "ConversationSystemPrompt") {
                     ConversationSystemPromptButton(
                         customSystemPrompt = conversation.customSystemPrompt,
                         onSystemPromptChange = onConversationSystemPromptChange,
@@ -408,7 +423,7 @@ private fun ChatListNormal(
             }
 
             if (loading) {
-                item(LoadingIndicatorKey) {
+                item(key = LoadingIndicatorKey, contentType = LoadingIndicatorKey) {
                     Row(
                         modifier = Modifier.padding(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -431,7 +446,7 @@ private fun ChatListNormal(
             }
 
             // 为了能正确滚动到这
-            item(ScrollBottomKey) {
+            item(key = ScrollBottomKey, contentType = ScrollBottomKey) {
                 Spacer(
                     Modifier
                         .fillMaxWidth()
@@ -451,6 +466,9 @@ private fun ChatListNormal(
                 errors = errors,
                 onDismissError = onDismissError,
                 onClearAllErrors = onClearAllErrors,
+                onRetryError = onRetryError,
+                onOpenProviderSettings = onOpenProviderSettings,
+                retryEnabled = !loading,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .zIndex(5f)

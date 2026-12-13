@@ -576,7 +576,7 @@ private fun AssetTile(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(AssetTileShape)
-                .clickable(enabled = roleOptions.isNotEmpty() || onDraw != null) { showMenu = true },
+                .clickable { showMenu = true },
         )
         if (label != null) {
             Text(
@@ -592,22 +592,31 @@ private fun AssetTile(
                     .padding(vertical = 1.dp),
             )
         }
+        // 角上的删除标记外观保持 20dp，可点区域放大到 28dp（再大会盖住缩略图本身的点击）；
+        // 点缩略图弹出的菜单里也有“移除”，整块 60dp 的缩略图都能点到
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(3.dp)
-                .size(20.dp)
+                .size(28.dp)
                 .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.55f))
                 .clickable(onClick = onRemove),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.TopEnd,
         ) {
-            Icon(
-                imageVector = HugeIcons.Cancel01,
-                contentDescription = stringResource(R.string.media_creation_page_remove),
-                tint = Color.White,
-                modifier = Modifier.size(12.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .padding(3.dp)
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = HugeIcons.Cancel01,
+                    contentDescription = stringResource(R.string.media_creation_page_remove),
+                    tint = Color.White,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
         }
         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
             roleOptions.forEach { role ->
@@ -638,6 +647,13 @@ private fun AssetTile(
                     },
                 )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.media_creation_page_remove)) },
+                onClick = {
+                    showMenu = false
+                    onRemove()
+                },
+            )
         }
     }
 }

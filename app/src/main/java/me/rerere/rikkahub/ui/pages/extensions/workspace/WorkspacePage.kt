@@ -77,7 +77,7 @@ fun WorkspacePage(vm: WorkspaceVM = koinViewModel()) {
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { showTypeSheet = true }) {
-                Icon(HugeIcons.Add01, contentDescription = null)
+                Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.add))
             }
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

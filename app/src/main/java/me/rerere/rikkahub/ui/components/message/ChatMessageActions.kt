@@ -1,6 +1,10 @@
 package me.rerere.rikkahub.ui.components.message
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -12,7 +16,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
@@ -21,8 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,9 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
-import kotlinx.coroutines.delay
 import kotlinx.datetime.toJavaLocalDateTime
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.provider.Model
@@ -79,19 +83,11 @@ fun ColumnScope.ChatMessageActionButtons(
 ) {
     val context = LocalContext.current
     val settings = LocalSettings.current
-    var isPendingDelete by remember { mutableStateOf(false) }
     var showTranslateDialog by remember { mutableStateOf(false) }
     var showRegenerateConfirm by remember { mutableStateOf(false) }
 
-    LaunchedEffect(isPendingDelete) {
-        if (isPendingDelete) {
-            delay(3000) // 3秒后自动取消
-            isPendingDelete = false
-        }
-    }
-
+    // 每个按钮自带 48dp 可点区域，按钮之间不再额外留间距；放不下时换行
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         ChatMessageActionButton(
@@ -117,24 +113,38 @@ fun ColumnScope.ChatMessageActionButtons(
             val isSpeaking by tts.isSpeaking.collectAsState()
             val isAvailable by tts.isAvailable.collectAsState()
             // 朗读中换成带底色的方角按钮
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+            val onSpeakChange: (Boolean) -> Unit = { speak ->
+                if (speak) {
+                    val text = message.toText()
+                    var textToSpeak = text
+                    if (settings.displaySetting.ttsOnlyReadQuoted) {
+                        textToSpeak = textToSpeak.extractQuotedContentAsText() ?: textToSpeak
+                    }
+                    if (settings.displaySetting.ttsOnlyReadOutsideBrackets) {
+                        textToSpeak = textToSpeak.removeBracketedContent() ?: textToSpeak
+                    }
+                    tts.speak(textToSpeak)
+                } else {
+                    tts.stop()
+                }
+            }
+            val ttsInteraction = remember { MutableInteractionSource() }
+            val ttsLabel = stringResource(R.string.tts)
+            ActionTouchTarget(
+                modifier = Modifier
+                    .toggleable(
+                        value = isSpeaking,
+                        interactionSource = ttsInteraction,
+                        indication = null,
+                        enabled = isAvailable,
+                        role = Role.Switch,
+                        onValueChange = onSpeakChange,
+                    )
+                    .semantics { contentDescription = ttsLabel },
+            ) {
                 IconToggleButton(
                     checked = isSpeaking,
-                    onCheckedChange = { speak ->
-                        if (speak) {
-                            val text = message.toText()
-                            var textToSpeak = text
-                            if (settings.displaySetting.ttsOnlyReadQuoted) {
-                                textToSpeak = textToSpeak.extractQuotedContentAsText() ?: textToSpeak
-                            }
-                            if (settings.displaySetting.ttsOnlyReadOutsideBrackets) {
-                                textToSpeak = textToSpeak.removeBracketedContent() ?: textToSpeak
-                            }
-                            tts.speak(textToSpeak)
-                        } else {
-                            tts.stop()
-                        }
-                    },
+                    onCheckedChange = onSpeakChange,
                     shapes = IconButtonDefaults.toggleableShapes(),
                     modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize()),
                     enabled = isAvailable,
@@ -143,10 +153,11 @@ fun ColumnScope.ChatMessageActionButtons(
                         checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                         checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     ),
+                    interactionSource = ttsInteraction,
                 ) {
                     Icon(
                         imageVector = if (isSpeaking) HugeIcons.StopCircle else HugeIcons.VolumeHigh,
-                        contentDescription = stringResource(R.string.tts),
+                        contentDescription = null,
                         modifier = Modifier.size(ActionIconSize),
                     )
                 }
@@ -218,7 +229,8 @@ fun ColumnScope.ChatMessageActionButtons(
 
 private val ActionIconSize = 18.dp
 
-// 消息下方的小号图标按钮，按下时圆形收成方角
+// 消息下方的小号图标按钮，按下时圆形收成方角。
+// 按钮外观保持 32dp，外面套一层 48dp 的可点区域，点在按钮外圈也能触发（同一个 interactionSource，按压动画照常）。
 @Composable
 internal fun ChatMessageActionButton(
     icon: ImageVector,
@@ -227,25 +239,56 @@ internal fun ChatMessageActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    // 按钮排得密，不让 48dp 的最小触控尺寸把间距撑开
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+    val interactionSource = remember { MutableInteractionSource() }
+    ActionTouchTarget(
+        modifier = modifier
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics { if (contentDescription != null) this.contentDescription = contentDescription },
+    ) {
         IconButton(
             onClick = onClick,
             shapes = IconButtonDefaults.shapes(),
-            modifier = modifier.size(IconButtonDefaults.extraSmallContainerSize()),
+            modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize()),
             enabled = enabled,
             colors = IconButtonDefaults.iconButtonColors(
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
+            interactionSource = interactionSource,
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = contentDescription,
+                contentDescription = null,
                 modifier = Modifier.size(ActionIconSize),
             )
         }
     }
 }
+
+// 48dp 的可点区域；内部的可见按钮不再单独暴露给无障碍服务，避免同一个按钮被读两遍
+@Composable
+private fun ActionTouchTarget(
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(ActionTouchTargetSize)
+            .then(modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(modifier = Modifier.clearAndSetSemantics { }) {
+            content()
+        }
+    }
+}
+
+private val ActionTouchTargetSize = 48.dp
 
 private class MessageSheetAction(
     val icon: ImageVector,
