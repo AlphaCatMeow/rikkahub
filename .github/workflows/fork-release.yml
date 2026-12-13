@@ -140,25 +140,13 @@ jobs:
           body: |
             更新内容:
 
-            - 首次使用时没有可用模型会给出配置引导，添加模型后自动选中
-            - 聊天出错后提示会保留并说明原因，可以直接重试；错误不再出现在其他会话里
-            - 删除消息、删除会话、从 WebDAV / S3 恢复、删除远端备份前增加确认；编辑页有未保存的修改时返回会先询问
-            - 可以把图片、音视频和文档从其他应用分享进来
-            - 没发出去的草稿按会话保留；编辑消息后恢复原来的草稿
-            - 平板和折叠屏（窗口宽度 840dp 以上）侧边栏常驻，设置页内容限宽居中
-            - 无障碍：按钮可点区域补到 48dp，图标按钮补上读屏名称，跟随系统的“移除动画”，代码高亮对比度提高
-            - 英文界面不再出现中文提示；修复从设置返回后侧边栏自己打开
+            - 清理了三个已经没有入口的旧页面（旧生图页、历史页、媒体会话列表页）及其专用文案
+            - 功能与 3.3.3 相同，没有界面或行为变化
 
             Updates:
 
-            - First run: a setup guide appears when no model is available, and the first model you add is selected automatically
-            - Chat errors now stay on screen, explain what went wrong and offer Retry; errors no longer show up in other conversations
-            - Confirmation before deleting a message or conversation, restoring from WebDAV / S3, or deleting a remote backup; editors ask before discarding unsaved changes
-            - Share images, audio, video and documents into RikkaHub from other apps
-            - Unsent drafts are kept per conversation; editing a message restores your previous draft afterwards
-            - Tablets and foldables (window width 840dp and up) keep the sidebar open, and settings pages use a readable width
-            - Accessibility: 48dp touch targets, screen-reader labels on icon buttons, respects the system "Remove animations" setting, higher-contrast code highlighting
-            - No more Chinese messages in the English UI; the sidebar no longer opens by itself when returning from Settings
+            - Removed three legacy screens that could no longer be reached (old image generation, history, media session list) along with their strings
+            - No functional or visual changes since 3.3.3
           files: |
             app/build/outputs/apk/github/release/app-github-*-release-${{ steps.build.outputs.version }}.apk
             app/build/outputs/mapping/githubRelease/mapping-${{ steps.build.outputs.version }}.txt
