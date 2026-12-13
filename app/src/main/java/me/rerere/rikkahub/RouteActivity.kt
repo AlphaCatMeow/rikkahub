@@ -108,11 +108,8 @@ import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceSshEditorPage
 import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceTerminalPage
 import me.rerere.workspace.WorkspaceStorageArea
 import me.rerere.rikkahub.ui.pages.favorite.FavoritePage
-import me.rerere.rikkahub.ui.pages.history.HistoryPage
-import me.rerere.rikkahub.ui.pages.imggen.ImageGenPage
 import me.rerere.rikkahub.ui.pages.log.LogPage
 import me.rerere.rikkahub.ui.pages.mediacreation.MediaCreationPage
-import me.rerere.rikkahub.ui.pages.mediacreation.MediaCreationSessionsPage
 import me.rerere.rikkahub.ui.pages.search.SearchPage
 import me.rerere.rikkahub.ui.pages.setting.SettingAboutPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesPage
@@ -383,10 +380,6 @@ class RouteActivity : AppCompatActivity() {
                                     )
                                 }
 
-                                entry<Screen.History> {
-                                    HistoryPage()
-                                }
-
                                 entry<Screen.Favorite> {
                                     FavoritePage()
                                 }
@@ -451,14 +444,6 @@ class RouteActivity : AppCompatActivity() {
 
                                 entry<Screen.Backup> {
                                     BackupPage()
-                                }
-
-                                entry<Screen.ImageGen> {
-                                    ImageGenPage()
-                                }
-
-                                entry<Screen.MediaCreationSessions> {
-                                    MediaCreationSessionsPage()
                                 }
 
                                 // 从会话列表展开（容器变换），页面本身只做淡入淡出，避免和平移打架
@@ -683,9 +668,6 @@ sealed interface Screen : NavKey {
     data class ShareHandler(val text: String, val streamUris: List<String> = emptyList()) : Screen
 
     @Serializable
-    data object History : Screen
-
-    @Serializable
     data object Favorite : Screen
 
     @Serializable
@@ -730,12 +712,6 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object Backup : Screen
-
-    @Serializable
-    data object ImageGen : Screen
-
-    @Serializable
-    data object MediaCreationSessions : Screen
 
     @Serializable
     data class MediaCreation(val id: String) : Screen
