@@ -705,8 +705,18 @@ private fun ProviderItem(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Tag(type = if (provider.enabled) TagType.SUCCESS else TagType.WARNING) {
-                        Text(stringResource(if (provider.enabled) R.string.setting_provider_page_enabled else R.string.setting_provider_page_disabled))
+                    // 启用了但一个模型都没有时还用不了，不显示绿色的“已启用”
+                    val notSetUp = provider.enabled && provider.models.isEmpty()
+                    Tag(type = if (provider.enabled && !notSetUp) TagType.SUCCESS else TagType.WARNING) {
+                        Text(
+                            stringResource(
+                                when {
+                                    notSetUp -> R.string.setting_provider_page_not_set_up
+                                    provider.enabled -> R.string.setting_provider_page_enabled
+                                    else -> R.string.setting_provider_page_disabled
+                                }
+                            )
+                        )
                     }
                     Tag(type = TagType.INFO) {
                         Text(

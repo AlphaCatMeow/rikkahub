@@ -288,6 +288,10 @@
   <string name="chat_page_save">Save</string>
   <string name="chat_page_scroll_to_bottom">Scroll to bottom</string>
   <string name="chat_page_search_chats">Search Chats</string>
+  <string name="chat_page_setup_button">Set up a provider</string>
+  <string name="chat_page_setup_desc">RikkaHub connects to the AI provider you choose. Add an API key to a provider, then add a model.</string>
+  <string name="chat_page_setup_required">Add a provider and a model first</string>
+  <string name="chat_page_setup_title">Set up a model to start chatting</string>
   <string name="chat_page_today">Today</string>
   <string name="chat_page_yesterday">Yesterday</string>
   <string name="citations_count">%1$d Citations</string>
@@ -414,9 +418,10 @@
   <string name="mermaid_export_failed">Export failed</string>
   <string name="mermaid_export_success">Export successful</string>
   <string name="model_list_favorite">Favorites</string>
-  <string name="model_list_no_providers">No available AI providers, please add in settings</string>
+  <string name="model_list_no_providers">No models available yet. Add one in a provider\'s settings.</string>
   <string name="model_list_search_placeholder">Enter model name to search</string>
   <string name="model_list_select_model">Select Model</string>
+  <string name="model_list_setup_provider">Set up a provider</string>
   <string name="more_options">More options</string>
   <string name="no_text_content_to_copy">No text content available to copy</string>
   <string name="notification_channel_chat_completed">Chat Completed</string>
@@ -977,6 +982,7 @@
   <string name="setting_provider_page_no_models">No models</string>
   <string name="setting_provider_page_no_permission">No permission</string>
   <string name="setting_provider_page_no_qr_found">No valid QR code found</string>
+  <string name="setting_provider_page_not_set_up">Not set up</string>
   <string name="setting_provider_page_output_modality">Output Modality</string>
   <string name="setting_provider_page_private_key">Private Key</string>
   <string name="setting_provider_page_project_id">Project Id</string>

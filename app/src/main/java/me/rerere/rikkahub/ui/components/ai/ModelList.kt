@@ -377,6 +377,7 @@ private fun ColumnScope.ModelList(
     val settingsStore = koinInject<SettingsStore>()
     val settings = settingsStore.settingsFlow
         .collectAsStateWithLifecycle()
+    val navController = LocalNavController.current
 
     // 拖动排序时先改这份本地顺序，松手再写回设置。设置是异步回到界面的，拖到边缘自动滚动时拖拽库每帧都会按
     // 旧布局再算一次移动，直接改设置会让顺序被反复改回去，看起来就是来回抽搐
@@ -538,12 +539,22 @@ private fun ColumnScope.ModelList(
     ) {
         if (providers.isEmpty()) {
             item {
-                Text(
-                    text = stringResource(R.string.model_list_no_providers),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.extendColors.gray6,
-                    modifier = Modifier.padding(8.dp)
-                )
+                Column {
+                    Text(
+                        text = stringResource(R.string.model_list_no_providers),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.extendColors.gray6,
+                        modifier = Modifier.padding(8.dp)
+                    )
+                    TextButton(
+                        onClick = {
+                            onDismiss()
+                            navController.navigate(Screen.SettingProvider)
+                        },
+                    ) {
+                        Text(stringResource(R.string.model_list_setup_provider))
+                    }
+                }
             }
         }
 

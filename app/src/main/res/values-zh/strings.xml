@@ -288,6 +288,10 @@
   <string name="chat_page_save">保存</string>
   <string name="chat_page_scroll_to_bottom">滚动到底部</string>
   <string name="chat_page_search_chats">搜索聊天</string>
+  <string name="chat_page_setup_button">配置提供商</string>
+  <string name="chat_page_setup_desc">RikkaHub 通过你选择的提供商连接模型。给一个提供商填入 API Key，再添加模型即可。</string>
+  <string name="chat_page_setup_required">请先配置提供商并添加模型</string>
+  <string name="chat_page_setup_title">先配置模型，再开始聊天</string>
   <string name="chat_page_today">今天</string>
   <string name="chat_page_yesterday">昨天</string>
   <string name="citations_count">%1$d 条引用</string>
@@ -413,9 +417,10 @@
   <string name="mermaid_export_failed">导出失败</string>
   <string name="mermaid_export_success">导出成功</string>
   <string name="model_list_favorite">收藏</string>
-  <string name="model_list_no_providers">没有可用AI提供商, 请在设置添加</string>
+  <string name="model_list_no_providers">还没有可用的模型，请先在提供商设置里添加。</string>
   <string name="model_list_search_placeholder">输入模型名称搜索</string>
   <string name="model_list_select_model">选择模型</string>
+  <string name="model_list_setup_provider">配置提供商</string>
   <string name="more_options">更多选项</string>
   <string name="no_text_content_to_copy">暂无可复制的文本内容</string>
   <string name="notification_channel_chat_completed">聊天完成</string>
@@ -946,6 +951,7 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="setting_provider_page_no_models">暂无模型</string>
   <string name="setting_provider_page_no_permission">没有权限</string>
   <string name="setting_provider_page_no_qr_found">未找到有效的二维码</string>
+  <string name="setting_provider_page_not_set_up">未配置</string>
   <string name="setting_provider_page_output_modality">输出模态</string>
   <string name="setting_provider_page_private_key">私钥</string>
   <string name="setting_provider_page_project_id">项目 ID</string>

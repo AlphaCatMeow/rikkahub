@@ -285,6 +285,10 @@
   <string name="chat_page_save">保存</string>
   <string name="chat_page_scroll_to_bottom">滾動到底部</string>
   <string name="chat_page_search_chats">搜尋聊天</string>
+  <string name="chat_page_setup_button">配置提供商</string>
+  <string name="chat_page_setup_desc">RikkaHub 透過你選擇的提供商連接模型。為一個提供商填入 API 金鑰，再新增模型即可。</string>
+  <string name="chat_page_setup_required">請先配置提供商並新增模型</string>
+  <string name="chat_page_setup_title">先配置模型，再開始聊天</string>
   <string name="chat_page_today">今天</string>
   <string name="chat_page_yesterday">昨天</string>
   <string name="citations_count">%1$d 條引用</string>
@@ -410,9 +414,10 @@
   <string name="mermaid_export_failed">匯出失敗</string>
   <string name="mermaid_export_success">匯出成功</string>
   <string name="model_list_favorite">收藏</string>
-  <string name="model_list_no_providers">沒有可用AI提供商，請在設置添加</string>
+  <string name="model_list_no_providers">還沒有可用的模型，請先在提供商設定裡新增。</string>
   <string name="model_list_search_placeholder">輸入模型名稱搜尋</string>
   <string name="model_list_select_model">選擇模型</string>
+  <string name="model_list_setup_provider">配置提供商</string>
   <string name="more_options">更多選項</string>
   <string name="no_text_content_to_copy">暫無可複製的文字內容</string>
   <string name="notification_channel_chat_completed">聊天完成</string>
@@ -900,6 +905,7 @@
   <string name="setting_provider_page_no_models">暫無模型</string>
   <string name="setting_provider_page_no_permission">沒有權限</string>
   <string name="setting_provider_page_no_qr_found">未找到有效的二維碼</string>
+  <string name="setting_provider_page_not_set_up">未配置</string>
   <string name="setting_provider_page_output_modality">輸出模態</string>
   <string name="setting_provider_page_private_key">私鑰</string>
   <string name="setting_provider_page_project_id">專案 ID</string>

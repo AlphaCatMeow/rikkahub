@@ -1,8 +1,10 @@
 package me.rerere.rikkahub.data.datastore
 
+import me.rerere.ai.provider.ModelType
+
 /** 读盘后和每次修改后都要过一遍，保证内存里的设置始终是规整的。 */
 internal fun Settings.normalized(): Settings =
-    withBuiltInDefaults().withoutInvalidReferences().withValuesInRange()
+    withBuiltInDefaults().withoutInvalidReferences().withDefaultChatModel().withValuesInRange()
 
 // 补齐缺失的内置提供商/助手/TTS，内置提供商和推荐提供商的描述信息始终以代码里的为准
 internal fun Settings.withBuiltInDefaults(): Settings {
@@ -89,6 +91,17 @@ internal fun Settings.withoutInvalidReferences(): Settings {
         lorebooks = settings.lorebooks.distinctBy { it.id },
         quickMessages = settings.quickMessages.distinctBy { it.id },
     )
+}
+
+// 默认的聊天模型 ID 对不上任何模型时（新装后的默认值、模型被删），选第一个已启用提供商里的第一个聊天模型，
+// 否则用户添加完模型回到聊天页仍然提示“请先选择模型”；已经选中的模型即使所在提供商被停用也不动
+internal fun Settings.withDefaultChatModel(): Settings {
+    if (providers.findModelById(chatModelId) != null) return this
+    val firstChatModel = providers
+        .filter { it.enabled }
+        .firstNotNullOfOrNull { provider -> provider.models.firstOrNull { it.type == ModelType.CHAT } }
+        ?: return this
+    return copy(chatModelId = firstChatModel.id)
 }
 
 // 把取值收回合法范围，比如删掉搜索服务后选中的下标可能越界
